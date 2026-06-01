@@ -1,0 +1,374 @@
+<div>
+    <!-- Breadcrumb Navigation -->
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a href="javascript:;" class="text-primary hover:underline">Management</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Users</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <!-- Header -->
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Users</h1>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Manage users in the KZN SB Database
+                </p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <!-- View Toggle -->
+                <button 
+                    (click)="toggleViewMode()"
+                    class="btn btn-outline-secondary"
+                    [title]="viewMode === 'grid' ? 'Switch to Table View' : 'Switch to Grid View'">
+                    <span *ngIf="viewMode === 'grid'">📋</span>
+                    <span *ngIf="viewMode === 'table'">⊞</span>
+                </button>
+                
+                <!-- Create Button -->
+                <button 
+                    *ngIf="canCreateUser()" 
+                    (click)="onCreateUser()"
+                    class="btn btn-primary">
+                    ➕ Add User
+                </button>
+            </div>
+        </div>
+
+        <!-- Search and Filters -->
+        <div class="mb-6 panel">
+            <form [formGroup]="searchForm" class="space-y-4">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+                    <!-- Search Term -->
+                    <div>
+                        <label for="searchTerm" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Search
+                        </label>
+                        <input 
+                            id="searchTerm" 
+                            type="text" 
+                            formControlName="searchTerm"
+                            class="form-input w-full"
+                            placeholder="Search users..."
+                        />
+                    </div>
+
+                    <!-- Organization -->
+                    <div>
+                        <label for="organizationId" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Organization
+                        </label>
+                        <select 
+                            id="organizationId" 
+                            formControlName="organizationId"
+                            class="form-select w-full">
+                            <option value="">All Organizations</option>
+                            <option *ngFor="let org of organizations" [value]="org.id">
+                                {{ org.name }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Role -->
+                    <div>
+                        <label for="role" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Role
+                        </label>
+                        <select 
+                            id="role" 
+                            formControlName="role"
+                            class="form-select w-full">
+                            <option value="">All Roles</option>
+                            <option *ngFor="let role of userRoles" [value]="role.value">
+                                {{ role.label }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Active Status -->
+                    <div>
+                        <label for="isActive" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Status
+                        </label>
+                        <select 
+                            id="isActive" 
+                            formControlName="isActive"
+                            class="form-select w-full">
+                            <option value="">All Status</option>
+                            <option value="true">Active</option>
+                            <option value="false">Inactive</option>
+                        </select>
+                    </div>
+
+                    <!-- Clear Filters -->
+                    <div class="flex items-end">
+                        <button 
+                            type="button" 
+                            (click)="clearFilters()"
+                            class="btn btn-outline-secondary w-full">
+                            Clear Filters
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Summary -->
+        <div class="mb-4 flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+            <span>
+                Showing {{ getDisplayRange() }} of {{ totalItems }} users
+            </span>
+            <span>
+                Page {{ currentPage }} of {{ totalPages }}
+            </span>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="error" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <div class="flex">
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">Error</h3>
+                    <p class="mt-1 text-sm">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="loading" class="flex items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+
+        <!-- Users Grid View -->
+        <div *ngIf="!loading && viewMode === 'grid'" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div *ngFor="let user of users" 
+                 class="panel cursor-pointer transition-all duration-200 hover:shadow-lg"
+                 (click)="onViewUser(user)">
+                <div class="p-5">
+                    <!-- User Header -->
+                    <div class="mb-4 flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <div class="h-12 w-12 rounded-full flex items-center justify-center text-white text-lg font-bold"
+                                 [class]="getUserStatusColor(user)">
+                                {{ getUserInitials(user) }}
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <h3 class="text-lg font-semibold text-gray-900 dark:text-white truncate">
+                                    {{ user.firstName }} {{ user.lastName }}
+                                </h3>
+                                <p class="text-sm text-gray-500 truncate">
+                                    {{ getUserRoleLabel(user.role) }}
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <!-- Status Badge -->
+                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                              [class]="user.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'">
+                            {{ getUserStatusText(user) }}
+                        </span>
+                    </div>
+
+                    <!-- User Details -->
+                    <div class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                        <div class="flex items-center">
+                            <span class="mr-2">📧</span>
+                            {{ user.email }}
+                        </div>
+                        <div class="flex items-center">
+                            <span class="mr-2">🏢</span>
+                            {{ getOrganizationName(user.organizationId) }}
+                        </div>
+                        <div class="flex items-center">
+                            <span class="mr-2">🕒</span>
+                            Last login: {{ formatDateTime(user.lastLogin) }}
+                        </div>
+                        <div class="flex items-center">
+                            <span class="mr-2">📅</span>
+                            Created {{ formatDate(user.createdAt) }}
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="mt-4 flex items-center justify-between">
+                        <button 
+                            (click)="onViewUser(user)"
+                            class="btn btn-outline-primary btn-sm">
+                            View Details
+                        </button>
+                        
+                        <div class="flex items-center space-x-2">
+                            <button 
+                                *ngIf="canEditUser(user)"
+                                (click)="onEditUser(user, $event)"
+                                class="btn btn-outline-secondary btn-sm"
+                                title="Edit User">
+                                ✏️
+                            </button>
+                            <button 
+                                *ngIf="canResetPassword(user)"
+                                (click)="onResetPassword(user, $event)"
+                                class="btn btn-outline-warning btn-sm"
+                                title="Reset Password">
+                                🔑
+                            </button>
+                            <button 
+                                *ngIf="canDeactivateUser(user) && user.isActive"
+                                (click)="onDeactivateUser(user, $event)"
+                                class="btn btn-outline-danger btn-sm"
+                                title="Deactivate User">
+                                🗑️
+                            </button>
+                            <button 
+                                *ngIf="canDeactivateUser(user) && !user.isActive"
+                                (click)="onActivateUser(user, $event)"
+                                class="btn btn-outline-success btn-sm"
+                                title="Activate User">
+                                ✅
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users Table View -->
+        <div *ngIf="!loading && viewMode === 'table'" class="panel">
+            <div class="table-responsive">
+                <table class="table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>User</th>
+                            <th>Role</th>
+                            <th>Organization</th>
+                            <th>Email Status</th>
+                            <th>Status</th>
+                            <th>Last Login</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let user of users" 
+                            class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+                            (click)="onViewUser(user)">
+                            <td>
+                                <div class="flex items-center space-x-3">
+                                    <div class="h-8 w-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
+                                         [class]="getUserStatusColor(user)">
+                                        {{ getUserInitials(user) }}
+                                    </div>
+                                    <div>
+                                        <div class="font-semibold">{{ user.firstName }} {{ user.lastName }}</div>
+                                        <div class="text-sm text-gray-500">{{ user.email }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ getUserRoleLabel(user.role) }}</td>
+                            <td>{{ getOrganizationName(user.organizationId) }}</td>
+                            <td>
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                      [class]="user.emailConfirmed ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400'">
+                                    {{ user.emailConfirmed ? 'Confirmed' : 'Pending' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                      [class]="user.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'">
+                                    {{ getUserStatusText(user) }}
+                                </span>
+                            </td>
+                            <td>{{ formatDateTime(user.lastLogin) }}</td>
+                            <td>{{ formatDate(user.createdAt) }}</td>
+                            <td>
+                                <div class="flex items-center space-x-2">
+                                    <button 
+                                        *ngIf="canEditUser(user)"
+                                        (click)="onEditUser(user, $event)"
+                                        class="btn btn-outline-secondary btn-sm"
+                                        title="Edit User">
+                                        ✏️
+                                    </button>
+                                    <button 
+                                        *ngIf="canResetPassword(user)"
+                                        (click)="onResetPassword(user, $event)"
+                                        class="btn btn-outline-warning btn-sm"
+                                        title="Reset Password">
+                                        🔑
+                                    </button>
+                                    <button 
+                                        *ngIf="canDeactivateUser(user) && user.isActive"
+                                        (click)="onDeactivateUser(user, $event)"
+                                        class="btn btn-outline-danger btn-sm"
+                                        title="Deactivate User">
+                                        🗑️
+                                    </button>
+                                    <button 
+                                        *ngIf="canDeactivateUser(user) && !user.isActive"
+                                        (click)="onActivateUser(user, $event)"
+                                        class="btn btn-outline-success btn-sm"
+                                        title="Activate User">
+                                        ✅
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!loading && users.length === 0" class="text-center py-12">
+            <div class="text-gray-400 text-6xl mb-4">👥</div>
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">No users found</h3>
+            <p class="text-gray-500 mb-4">
+                <span *ngIf="totalItems === 0">Get started by creating your first user.</span>
+                <span *ngIf="totalItems > 0">Try adjusting your search criteria.</span>
+            </p>
+            <button 
+                *ngIf="canCreateUser() && totalItems === 0" 
+                (click)="onCreateUser()"
+                class="btn btn-primary">
+                Add User
+            </button>
+        </div>
+
+        <!-- Pagination -->
+        <div *ngIf="!loading && totalPages > 1" class="mt-6 flex items-center justify-between">
+            <div class="text-sm text-gray-700 dark:text-gray-300">
+                Showing {{ getDisplayRange() }} of {{ totalItems }} results
+            </div>
+            
+            <nav class="flex items-center space-x-2">
+                <button 
+                    (click)="onPageChange(currentPage - 1)"
+                    [disabled]="currentPage === 1"
+                    class="btn btn-outline-secondary btn-sm"
+                    [class.opacity-50]="currentPage === 1">
+                    Previous
+                </button>
+                
+                <div class="flex items-center space-x-1">
+                    <button 
+                        *ngFor="let page of getPaginationPages()"
+                        (click)="onPageChange(page)"
+                        class="btn btn-sm"
+                        [class]="currentPage === page ? 'btn-primary' : 'btn-outline-secondary'">
+                        {{ page }}
+                    </button>
+                </div>
+                
+                <button 
+                    (click)="onPageChange(currentPage + 1)"
+                    [disabled]="currentPage === totalPages"
+                    class="btn btn-outline-secondary btn-sm"
+                    [class.opacity-50]="currentPage === totalPages">
+                    Next
+                </button>
+            </nav>
+        </div>
+    </div>
+</div>

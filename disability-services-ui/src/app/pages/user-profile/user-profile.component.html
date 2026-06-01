@@ -1,0 +1,321 @@
+<div>
+    <!-- Breadcrumb Navigation -->
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a routerLink="/users" class="text-primary hover:underline">Users</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Profile</span>
+        </li>
+    </ul>
+
+    <!-- Loading State -->
+    <div *ngIf="loading && !user" class="flex items-center justify-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="error && !loading" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+        <div class="flex">
+            <div class="ml-3">
+                <h3 class="text-sm font-medium">Error</h3>
+                <p class="mt-1 text-sm">{{ error }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div *ngIf="user" class="pt-5">
+        <div class="mb-5 grid grid-cols-1 gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            <!-- User Profile Card -->
+            <div class="panel">
+                <div class="mb-5 flex items-center justify-between">
+                    <h5 class="text-lg font-semibold dark:text-white-light">User Profile</h5>
+                    <button 
+                        *ngIf="canEditUser()" 
+                        (click)="onEditUser()"
+                        class="btn btn-primary rounded-full p-2 ltr:ml-auto rtl:mr-auto"
+                        [disabled]="loading">
+                        ✏️
+                    </button>
+                </div>
+                
+                <div class="mb-5">
+                    <div class="flex flex-col items-center justify-center">
+                        <!-- User Avatar -->
+                        <div class="mb-5 h-24 w-24 rounded-full flex items-center justify-center text-white text-2xl font-bold"
+                             [class]="getUserStatusColor()">
+                            {{ getUserInitials() }}
+                        </div>
+                        <p class="text-xl font-semibold text-primary">{{ user.firstName }} {{ user.lastName }}</p>
+                        <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">{{ getUserRoleLabel(user.role) }}</p>
+                        
+                        <div class="flex items-center space-x-2">
+                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                  [class]="user.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'">
+                                {{ getUserStatusText() }}
+                            </span>
+                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                  [class]="user.emailConfirmed ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400'">
+                                {{ user.emailConfirmed ? 'Email Verified' : 'Email Pending' }}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <ul class="m-auto mt-5 flex max-w-[300px] flex-col space-y-4 font-semibold text-white-dark">
+                        <li class="flex items-center gap-2">
+                            <span class="shrink-0">📧</span>
+                            {{ user.email }}
+                        </li>
+                        <li *ngIf="organization" class="flex items-center gap-2">
+                            <span class="shrink-0">🏢</span>
+                            {{ organization.name }}
+                        </li>
+                        <li *ngIf="!organization && user.organizationId" class="flex items-center gap-2">
+                            <span class="shrink-0">🏢</span>
+                            Organization ID: {{ user.organizationId }}
+                        </li>
+                        <li *ngIf="!user.organizationId" class="flex items-center gap-2">
+                            <span class="shrink-0">🏢</span>
+                            No Organization
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="shrink-0">🕒</span>
+                            Last login: {{ formatDateTime(user.lastLogin) }}
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="shrink-0">📅</span>
+                            Created: {{ formatDate(user.createdAt) }}
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="shrink-0">🔄</span>
+                            Updated: {{ formatDate(user.updatedAt) }}
+                        </li>
+                    </ul>
+
+                    <!-- Action Buttons -->
+                    <div class="mt-7 flex flex-col items-center justify-center gap-2">
+                        <button 
+                            *ngIf="canEditUser()" 
+                            (click)="onEditUser()"
+                            class="btn btn-primary w-full"
+                            [disabled]="loading">
+                            ✏️ Edit Profile
+                        </button>
+                        <div class="flex gap-2 w-full">
+                            <button 
+                                *ngIf="canResetPassword()" 
+                                (click)="onResetPassword()"
+                                class="btn btn-outline-warning flex-1"
+                                [disabled]="loading">
+                                🔑 Reset Password
+                            </button>
+                            <button 
+                                *ngIf="canToggleActivation()" 
+                                (click)="onToggleActivation()"
+                                class="btn flex-1"
+                                [class]="user.isActive ? 'btn-outline-danger' : 'btn-outline-success'"
+                                [disabled]="loading">
+                                {{ user.isActive ? '🗑️ Deactivate' : '✅ Activate' }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- User Details -->
+            <div class="panel lg:col-span-2 xl:col-span-3">
+                <div class="mb-5">
+                    <h5 class="text-lg font-semibold dark:text-white-light">User Information</h5>
+                </div>
+
+                <div class="space-y-6">
+                    <!-- Personal Information -->
+                    <div>
+                        <h6 class="text-base font-medium text-gray-900 dark:text-white mb-4">Personal Information</h6>
+                        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">First Name</label>
+                                <p class="text-lg font-semibold">{{ user.firstName }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Last Name</label>
+                                <p class="text-lg font-semibold">{{ user.lastName }}</p>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email Address</label>
+                                <p class="text-lg">{{ user.email }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Role and Organization -->
+                    <div class="border-t pt-6">
+                        <h6 class="text-base font-medium text-gray-900 dark:text-white mb-4">Role & Organization</h6>
+                        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">User Role</label>
+                                <p class="text-lg">{{ getUserRoleLabel(user.role) }}</p>
+                                <p class="text-sm text-gray-500 mt-1">{{ getUserRoleDescription(user.role) }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Organization</label>
+                                <div *ngIf="organization">
+                                    <p class="text-lg">{{ organization.name }}</p>
+                                    <p class="text-sm text-gray-500 mt-1">{{ organization.type }}</p>
+                                </div>
+                                <p *ngIf="!organization && user.organizationId" class="text-lg text-gray-500">
+                                    Organization ID: {{ user.organizationId }}
+                                </p>
+                                <p *ngIf="!user.organizationId" class="text-lg text-gray-500">
+                                    No organization assigned
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Account Status -->
+                    <div class="border-t pt-6">
+                        <h6 class="text-base font-medium text-gray-900 dark:text-white mb-4">Account Status</h6>
+                        <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Account Status</label>
+                                <span class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium"
+                                      [class]="user.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'">
+                                    {{ user.isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email Status</label>
+                                <span class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium"
+                                      [class]="user.emailConfirmed ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400'">
+                                    {{ user.emailConfirmed ? 'Verified' : 'Pending Verification' }}
+                                </span>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Last Login</label>
+                                <p class="text-sm">{{ formatDateTime(user.lastLogin) }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Timestamps -->
+                    <div class="border-t pt-6">
+                        <h6 class="text-base font-medium text-gray-900 dark:text-white mb-4">Account History</h6>
+                        <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Account Created</label>
+                                <p class="text-sm">{{ formatDate(user.createdAt) }}</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Last Updated</label>
+                                <p class="text-sm">{{ formatDate(user.updatedAt) }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Organization Details (if available) -->
+        <div *ngIf="organization" class="mb-6 panel">
+            <div class="mb-5">
+                <h5 class="text-lg font-semibold dark:text-white-light">Organization Details</h5>
+            </div>
+            <div class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Organization Name</label>
+                    <p class="font-semibold">{{ organization.name }}</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type</label>
+                    <p>{{ organization.type }}</p>
+                </div>
+                <div *ngIf="organization.province">
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Province</label>
+                    <p>{{ organization.province }}</p>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Status</label>
+                    <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                          [class]="organization.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'">
+                        {{ organization.isActive ? 'Active' : 'Inactive' }}
+                    </span>
+                </div>
+            </div>
+            <div class="mt-4 flex justify-end">
+                <a [routerLink]="['/organizations', organization.id]" class="btn btn-outline-primary">
+                    View Organization Profile
+                </a>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="panel">
+            <div class="mb-5">
+                <h5 class="text-lg font-semibold dark:text-white-light">Quick Actions</h5>
+            </div>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <a 
+                    *ngIf="user.organizationId" 
+                    [routerLink]="['/users']" 
+                    [queryParams]="{organizationId: user.organizationId}"
+                    class="btn btn-outline-info w-full">
+                    👥 View Colleagues
+                </a>
+                <a 
+                    [routerLink]="['/cases']" 
+                    [queryParams]="{assignedTo: user.id}"
+                    class="btn btn-outline-success w-full">
+                    📋 View Assigned Cases
+                </a>
+                <a 
+                    *ngIf="organization"
+                    [routerLink]="['/services']" 
+                    [queryParams]="{organizationId: user.organizationId}"
+                    class="btn btn-outline-warning w-full">
+                    🛠️ Organization Services
+                </a>
+                <a 
+                    [routerLink]="['/reports']" 
+                    [queryParams]="{userId: user.id}"
+                    class="btn btn-outline-secondary w-full">
+                    📊 User Reports
+                </a>
+            </div>
+        </div>
+
+        <!-- Additional Information -->
+        <div class="mt-6 panel">
+            <div class="mb-4">
+                <h3 class="text-base font-medium text-gray-900 dark:text-white">Important Information</h3>
+            </div>
+            <div class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>User permissions are based on their assigned role and organization</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Inactive users cannot log in but their data is preserved</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Email verification is required for certain system features</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Contact your administrator for role changes or access issues</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

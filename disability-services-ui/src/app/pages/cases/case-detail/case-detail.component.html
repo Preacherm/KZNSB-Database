@@ -1,0 +1,793 @@
+<div class="case-detail-container" *ngIf="!loading">
+  <!-- Compact Header -->
+  <div class="detail-header">
+    <div class="header-top">
+      <div class="breadcrumb">
+        <a routerLink="/cases" class="breadcrumb-link">Cases</a>
+        <span class="separator">/</span>
+        <span class="current">{{ case.caseNumber }}</span>
+      </div>
+      <button class="btn-close" (click)="goBack()" aria-label="Go back"></button>
+    </div>
+
+    <div class="header-content">
+      <div class="header-left">
+        <div class="title-row">
+          <h1>{{ case.title || 'Untitled Case' }}</h1>
+          <div class="badges">
+            <span class="status-badge" [class]="'status-' + case.status.toLowerCase()">
+              {{ case.status }}
+            </span>
+            <span class="priority-badge" [class]="'priority-' + case.priority.toLowerCase()">
+              {{ case.priority }}
+            </span>
+          </div>
+        </div>
+        <div class="header-meta">
+          <span class="meta-item">
+            <strong>Client:</strong> {{ case.personFullName }}
+          </span>
+          <span class="meta-divider">|</span>
+          <span class="meta-item">
+            <strong>Staff Member:</strong> {{ case.primaryWorkerName || 'Unassigned' }}
+          </span>
+          <span class="meta-divider">|</span>
+          <span class="meta-item">
+            <strong>Opened:</strong> {{ case.openedDate | date: 'dd MMM yyyy' }}
+          </span>
+          <span class="meta-divider" *ngIf="case.closedDate">|</span>
+          <span class="meta-item" *ngIf="case.closedDate">
+            <strong>Closed:</strong> {{ case.closedDate | date: 'dd MMM yyyy' }}
+          </span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button
+          class="btn btn-secondary"
+          (click)="editCase()"
+          *ngIf="case.status !== 'Closed' && canEdit">
+          <i class="icon-edit"></i> Edit
+        </button>
+        <button
+          class="btn btn-secondary"
+          (click)="printCase()">
+          <i class="icon-print"></i> Print
+        </button>
+        <button
+          class="btn btn-secondary dropdown-toggle more-actions-button"
+          [class.active]="showActionMenu"
+          (click)="toggleActionMenu()"
+          aria-label="More case actions"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="showActionMenu"
+          title="More case actions">
+          <icon-horizontal-dots class="h-5 w-5"></icon-horizontal-dots>
+          <span>More</span>
+        </button>
+
+        <div class="action-menu" *ngIf="showActionMenu" role="menu">
+          <button
+            class="menu-item"
+            (click)="duplicateCase()"
+            *ngIf="case.status !== 'Closed'">
+            <i class="icon-copy"></i> Duplicate
+          </button>
+          <button
+            class="menu-item"
+            (click)="openReopenModal()"
+            *ngIf="case.status === 'Closed' && canReopen">
+            <i class="icon-unlock"></i> Reopen
+          </button>
+          <button
+            class="menu-item"
+            (click)="openCloseModal()"
+            *ngIf="case.status !== 'Closed' && canClose">
+            <i class="icon-lock"></i> Close
+          </button>
+          <button
+            class="menu-item"
+            (click)="exportCase()">
+            <i class="icon-download"></i> Export JSON
+          </button>
+          <div class="divider"></div>
+          <button
+            class="menu-item danger"
+            (click)="deleteCase()"
+            *ngIf="canDelete">
+            <i class="icon-trash"></i> Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Error Message -->
+  <div class="alert alert-danger" *ngIf="error" role="alert">
+    {{ error }}
+  </div>
+
+  <!-- Stats + Progress Row -->
+  <div class="stats-progress-row">
+    <div class="quick-stats">
+      <div class="stat-card">
+        <span class="stat-value">{{ getTotalReferralCount() }}</span>
+        <span class="stat-label">Referrals</span>
+        <span class="stat-detail" *ngIf="getTotalReferralCount() > 0">
+          {{ getServiceReferralCount() }} service / {{ getInternalReferralCount() }} internal
+        </span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">{{ getCaseNoteCount() }}</span>
+        <span class="stat-label">Notes</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">{{ getDocumentCount() }}</span>
+        <span class="stat-label">Documents</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">{{ getAssessmentCount() }}</span>
+        <span class="stat-label">Assessments</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value">{{ getAchievementCount() }}</span>
+        <span class="stat-label">Achievements</span>
+      </div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-header">
+        <span class="progress-label">Completion</span>
+        <span class="progress-pct">{{ getCaseProgress() }}%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="getCaseProgress()"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs Section -->
+  <div class="tabs-container">
+    <div class="tabs-header">
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'overview'"
+        (click)="activeTab = 'overview'">
+        Overview
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'referrals'"
+        (click)="activeTab = 'referrals'">
+        Referrals ({{ getTotalReferralCount() }})
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'notes'"
+        (click)="activeTab = 'notes'">
+        Notes ({{ getCaseNoteCount() }})
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'documents'"
+        (click)="activeTab = 'documents'">
+        Documents ({{ getDocumentCount() }})
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'assessments'"
+        (click)="activeTab = 'assessments'">
+        Assessments ({{ getAssessmentCount() }})
+      </button>
+      <button
+        class="tab-btn"
+        [class.active]="activeTab === 'activity'"
+        (click)="activeTab = 'activity'">
+        Timeline
+      </button>
+    </div>
+
+    <div class="tabs-content">
+      <!-- Overview Tab -->
+      <div class="tab-pane" *ngIf="activeTab === 'overview'">
+        <div class="overview-grid">
+          <!-- Left Column: Details -->
+          <div class="overview-left">
+            <div class="info-card">
+              <h4>Case Information</h4>
+              <div class="info-rows">
+                <div class="info-row">
+                  <span class="info-label">Client</span>
+                  <span class="info-value">
+                    {{ case.personFullName }}
+                    <a [routerLink]="['/persons', case.personId]" class="info-link">View Profile</a>
+                  </span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Status</span>
+                  <span class="info-value">
+                    <span class="status-badge sm" [class]="'status-' + case.status.toLowerCase()">{{ case.status }}</span>
+                  </span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Priority</span>
+                  <span class="info-value">
+                    <span class="priority-badge sm" [class]="'priority-' + case.priority.toLowerCase()">{{ case.priority }}</span>
+                  </span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Primary Staff Member</span>
+                  <span class="info-value">
+                    {{ case.primaryWorkerName || 'Unassigned' }}
+                    <button
+                      class="btn-link"
+                      (click)="openAssignModal()"
+                      *ngIf="!case.primaryWorkerId || canReassign">
+                      Assign
+                    </button>
+                  </span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Opened</span>
+                  <span class="info-value">{{ case.openedDate | date: 'dd MMM yyyy' }}</span>
+                </div>
+                <div class="info-row" *ngIf="case.closedDate">
+                  <span class="info-label">Closed</span>
+                  <span class="info-value">{{ case.closedDate | date: 'dd MMM yyyy' }}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card" *ngIf="case.description || case.caseSummary">
+              <h4>Description</h4>
+              <p class="description-text" *ngIf="case.description">{{ case.description }}</p>
+              <div *ngIf="case.caseSummary" class="summary-block">
+                <strong>Summary:</strong>
+                <p class="description-text">{{ case.caseSummary }}</p>
+              </div>
+            </div>
+
+            <div class="info-card" *ngIf="case.goals">
+              <h4>Goals</h4>
+              <ul class="goals-list">
+                <li *ngFor="let goal of case.goals.split(',')">{{ goal.trim() }}</li>
+              </ul>
+            </div>
+
+            <div class="info-card">
+              <h4>Record Assistance</h4>
+              <div *ngIf="workflowMessage" class="mb-3 rounded bg-green-50 p-2 text-sm text-green-700">
+                {{ workflowMessage }}
+              </div>
+              <div *ngIf="workflowError" class="mb-3 rounded bg-red-50 p-2 text-sm text-red-700">
+                {{ workflowError }}
+              </div>
+              <div class="space-y-3">
+                <input
+                  class="form-input"
+                  [(ngModel)]="quickActionTitle"
+                  placeholder="What did you do?" />
+                <textarea
+                  class="form-textarea"
+                  rows="3"
+                  [(ngModel)]="quickActionDescription"
+                  placeholder="Capture the action, advice, service, or outcome"></textarea>
+                <button class="btn btn-primary" type="button" (click)="recordQuickAction()" [disabled]="isRecordingQuickAction">
+                  {{ isRecordingQuickAction ? 'Saving...' : 'Save Action' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <h4>Record Achievement</h4>
+              <div class="space-y-3">
+                <input
+                  class="form-input"
+                  [(ngModel)]="achievementTitle"
+                  placeholder="Achievement, e.g. Mobility training completed" />
+                <textarea
+                  class="form-textarea"
+                  rows="3"
+                  [(ngModel)]="achievementDescription"
+                  placeholder="What progress or milestone did the client achieve?"></textarea>
+                <textarea
+                  class="form-textarea"
+                  rows="2"
+                  [(ngModel)]="achievementOutcome"
+                  placeholder="Outcome or evidence, optional"></textarea>
+                <button class="btn btn-primary" type="button" (click)="recordAchievement()" [disabled]="isRecordingAchievement">
+                  {{ isRecordingAchievement ? 'Saving...' : 'Save Achievement' }}
+                </button>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <h4>Refer Internally</h4>
+              <div class="space-y-3">
+                <select class="form-select" [(ngModel)]="internalReferralToUserId">
+                  <option value="">Select staff member</option>
+                  <option *ngFor="let user of users" [value]="user.id">
+                    {{ user.firstName }} {{ user.lastName }} - {{ user.role }}
+                  </option>
+                </select>
+                <input
+                  class="form-input"
+                  [(ngModel)]="internalReferralServiceArea"
+                  placeholder="Service area, e.g. Assistive devices" />
+                <textarea
+                  class="form-textarea"
+                  rows="3"
+                  [(ngModel)]="internalReferralInstructions"
+                  placeholder="What should this staff member help with?"></textarea>
+                <input
+                  class="form-input"
+                  type="date"
+                  [(ngModel)]="internalReferralDueDate" />
+                <button class="btn btn-success" type="button" (click)="createInternalReferral()">
+                  Send Referral
+                </button>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <h4>External Transfer</h4>
+              <div class="space-y-3">
+                <div *ngIf="externalTransferMessage" class="inline-alert inline-alert-success">
+                  {{ externalTransferMessage }}
+                </div>
+                <div *ngIf="externalTransferError" class="inline-alert inline-alert-danger">
+                  {{ externalTransferError }}
+                </div>
+                <select
+                  class="form-select"
+                  [(ngModel)]="externalTransferServiceId"
+                  (ngModelChange)="clearExternalTransferFeedback()">
+                  <option value="">Select external service</option>
+                  <option *ngFor="let service of services" [value]="service.id">
+                    {{ service.name }} - {{ service.providerOrganizationName || 'Provider' }}
+                  </option>
+                </select>
+                <div *ngIf="getSelectedExternalServiceProvider()" class="text-sm text-gray-500">
+                  Receiving organization: {{ getSelectedExternalServiceProvider() }}
+                </div>
+                <textarea
+                  class="form-textarea"
+                  rows="3"
+                  [(ngModel)]="externalTransferReason"
+                  (ngModelChange)="clearExternalTransferFeedback()"
+                  placeholder="Why is this client being transferred to this external service?"></textarea>
+                <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                  <select class="form-select" [(ngModel)]="externalTransferPriority">
+                    <option value="Low">Low priority</option>
+                    <option value="Medium">Medium priority</option>
+                    <option value="High">High priority</option>
+                    <option value="Urgent">Urgent</option>
+                  </select>
+                  <select class="form-select" [(ngModel)]="externalTransferUrgency">
+                    <option value="Routine">Routine</option>
+                    <option value="Urgent">Urgent</option>
+                    <option value="Emergency">Emergency</option>
+                  </select>
+                </div>
+                <input
+                  class="form-input"
+                  type="date"
+                  (ngModelChange)="clearExternalTransferFeedback()"
+                  [(ngModel)]="externalTransferFollowUpDate" />
+                <label class="flex items-center gap-2 text-sm text-gray-700">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="externalTransferConsentProvided"
+                    (ngModelChange)="clearExternalTransferFeedback()" />
+                  Client consent has been provided for this external transfer
+                </label>
+                <button
+                  class="btn btn-success"
+                  type="button"
+                  (click)="createExternalTransfer()"
+                  [disabled]="isCreatingExternalTransfer">
+                  {{ isCreatingExternalTransfer ? 'Creating...' : 'Create External Transfer' }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Metadata -->
+          <div class="overview-right">
+            <div class="info-card">
+              <h4>Case Team</h4>
+              <div *ngIf="caseParticipants.length === 0" class="text-sm text-gray-500">
+                No collaborators recorded yet.
+              </div>
+              <div *ngFor="let participant of caseParticipants" class="participant-row">
+                <div class="participant-avatar">{{ getParticipantInitials(participant) }}</div>
+                <div class="participant-details">
+                  <div class="participant-name">{{ participant.userName || participant.userEmail }}</div>
+                  <div class="participant-meta">
+                    {{ formatParticipantRole(participant.role) }}
+                    <span *ngIf="participant.notes"> | {{ participant.notes }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card metadata-card">
+              <h4>Metadata</h4>
+              <div class="info-rows compact">
+                <div class="info-row">
+                  <span class="info-label">Created</span>
+                  <span class="info-value">{{ case.createdAt | date: 'dd MMM yyyy HH:mm' }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Last Updated</span>
+                  <span class="info-value">{{ case.updatedAt | date: 'dd MMM yyyy HH:mm' }}</span>
+                </div>
+                <div class="info-row">
+                  <span class="info-label">Days Open</span>
+                  <span class="info-value">{{ getDaysSinceOpened() }} days</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="info-card">
+              <h4>Internal Referrals</h4>
+              <div *ngIf="internalReferrals.length === 0" class="text-sm text-gray-500">
+                No internal referrals yet.
+              </div>
+              <div *ngFor="let referral of internalReferrals" class="internal-referral-item">
+                <div class="font-medium">{{ referral.serviceArea }}</div>
+                <div class="text-gray-500">
+                  {{ formatReadable(referral.status) }} | {{ referral.fromUserName }} to {{ referral.toUserName }}
+                </div>
+                <div class="mt-1">{{ referral.instructions }}</div>
+                <p *ngIf="referral.completionNotes" class="referral-completion">
+                  {{ referral.completionNotes }}
+                </p>
+                <div *ngIf="canWorkInternalReferral(referral)" class="referral-work-row">
+                  <input
+                    class="form-input"
+                    [(ngModel)]="referralCompletionNotes[referral.id]"
+                    (ngModelChange)="clearReferralActionError(referral.id)"
+                    placeholder="Completion notes" />
+                  <button class="btn btn-secondary btn-sm" type="button" (click)="startInternalReferral(referral)">
+                    Start
+                  </button>
+                  <button class="btn btn-primary btn-sm" type="button" (click)="completeInternalReferral(referral)">
+                    Complete
+                  </button>
+                </div>
+                <p *ngIf="referralActionErrors[referral.id]" class="referral-action-error">
+                  {{ referralActionErrors[referral.id] }}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Service Referrals Tab -->
+      <div class="tab-pane" *ngIf="activeTab === 'referrals'">
+        <div class="section-header">
+          <div>
+            <h3>Referrals</h3>
+            <p class="section-subtitle">
+              Service referrals and internal staff referrals linked to this case.
+            </p>
+          </div>
+          <button class="btn btn-sm btn-primary" (click)="addReferral()">
+            + Add Referral
+          </button>
+        </div>
+
+        <div class="referral-summary-strip" *ngIf="getTotalReferralCount() > 0">
+          <span>{{ getServiceReferralCount() }} service referral{{ getServiceReferralCount() === 1 ? '' : 's' }}</span>
+          <span>{{ getInternalReferralCount() }} internal referral{{ getInternalReferralCount() === 1 ? '' : 's' }}</span>
+        </div>
+
+        <h4 class="subsection-title" *ngIf="serviceReferrals && serviceReferrals.length > 0">Service Referrals</h4>
+        <div class="referrals-list" *ngIf="serviceReferrals && serviceReferrals.length > 0">
+          <div class="referral-item" *ngFor="let referral of serviceReferrals">
+            <div class="referral-header">
+              <h4>{{ referral.serviceName }}</h4>
+              <span class="referral-status" [class]="'status-' + formatReadable(referral.status).toLowerCase().replace(' ', '-')">
+                {{ formatReadable(referral.status) }}
+              </span>
+            </div>
+            <div class="referral-meta">
+              <span>Referred: {{ referral.referredDate | date: 'dd MMM yyyy' }}</span>
+              <span *ngIf="referral.completedDate">Completed: {{ referral.completedDate | date: 'dd MMM yyyy' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <h4 class="subsection-title" *ngIf="internalReferrals.length > 0">Internal Staff Referrals</h4>
+        <div class="referrals-list internal-tab-list" *ngIf="internalReferrals.length > 0">
+          <div class="referral-item internal" *ngFor="let referral of internalReferrals">
+            <div class="referral-header">
+              <h4>{{ referral.serviceArea || 'Internal referral' }}</h4>
+              <span class="referral-status">{{ formatReadable(referral.status) }}</span>
+            </div>
+            <p class="referral-description">{{ referral.instructions }}</p>
+            <p class="referral-meta">
+              <span>{{ referral.fromUserName }} to {{ referral.toUserName }}</span>
+              <span>Referred: {{ referral.referredAt | date: 'dd MMM yyyy' }}</span>
+              <span *ngIf="referral.dueDate">Due: {{ referral.dueDate | date: 'dd MMM yyyy' }}</span>
+            </p>
+            <p *ngIf="referral.completionNotes" class="referral-completion">
+              {{ referral.completionNotes }}
+            </p>
+            <div *ngIf="canWorkInternalReferral(referral)" class="referral-work-row referral-work-row-tab">
+              <input
+                class="form-input"
+                [(ngModel)]="referralCompletionNotes[referral.id]"
+                (ngModelChange)="clearReferralActionError(referral.id)"
+                placeholder="Completion notes or outcome" />
+              <button class="btn btn-secondary btn-sm" type="button" (click)="startInternalReferral(referral)">
+                Start
+              </button>
+              <button class="btn btn-primary btn-sm" type="button" (click)="completeInternalReferral(referral)">
+                Complete
+              </button>
+              <button class="btn btn-outline-danger btn-sm" type="button" (click)="cancelInternalReferral(referral)">
+                Cancel
+              </button>
+            </div>
+            <p *ngIf="referralActionErrors[referral.id]" class="referral-action-error">
+              {{ referralActionErrors[referral.id] }}
+            </p>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="getTotalReferralCount() === 0">
+          <p>No referrals yet</p>
+          <button class="btn btn-primary btn-sm" (click)="addReferral()">Add First Referral</button>
+        </div>
+      </div>
+
+      <!-- Case Notes Tab -->
+      <div class="tab-pane" *ngIf="activeTab === 'notes'">
+        <div class="section-header">
+          <h3>Case Notes</h3>
+          <button class="btn btn-sm btn-primary" (click)="addNote()">
+            + Add Note
+          </button>
+        </div>
+
+        <div class="notes-list" *ngIf="caseNotes && caseNotes.length > 0">
+          <div class="note-item" *ngFor="let note of caseNotes">
+            <div class="note-header">
+              <h4>
+                <a [routerLink]="['/case-notes', note.id]" class="text-primary hover:underline">{{ note.title }}</a>
+              </h4>
+              <div class="note-meta">
+                <span class="note-author">
+                  {{ note.authorName || (note.author ? note.author.firstName + ' ' + note.author.lastName : 'Staff member') }}
+                </span>
+                <span class="note-date">{{ note.createdAt | date: 'dd MMM yyyy HH:mm' }}</span>
+                <span *ngIf="note.isApproved" class="badge badge-success">Approved</span>
+                <a [routerLink]="['/case-notes', note.id, 'edit']" class="text-primary hover:underline">Edit</a>
+              </div>
+            </div>
+            <p class="note-preview" *ngIf="note.content">{{ note.content }}</p>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!caseNotes || caseNotes.length === 0">
+          <p>No notes yet</p>
+          <button class="btn btn-primary btn-sm" (click)="addNote()">Add First Note</button>
+        </div>
+      </div>
+
+      <!-- Documents Tab -->
+      <div class="tab-pane" *ngIf="activeTab === 'documents'">
+        <div class="section-header">
+          <h3>Documents</h3>
+          <button class="btn btn-sm btn-primary" (click)="uploadDocument()">
+            + Upload Document
+          </button>
+        </div>
+
+        <div class="documents-list" *ngIf="documents && documents.length > 0">
+          <div class="document-item" *ngFor="let doc of documents">
+            <div class="document-icon">
+              <i [class]="getDocumentIcon(doc.documentName)"></i>
+            </div>
+            <div class="document-info">
+              <h4>{{ doc.documentName }}</h4>
+              <p class="document-meta">
+                {{ doc.documentType }} &middot; {{ doc.uploadedDate | date: 'dd MMM yyyy' }}
+                <span *ngIf="doc.isApproved" class="badge badge-success">Approved</span>
+              </p>
+            </div>
+            <div class="document-actions">
+              <button class="document-action download" type="button" (click)="downloadDocument(doc.id)">
+                Download
+              </button>
+              <button class="document-action delete" type="button" (click)="deleteDocument(doc.id)">
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!documents || documents.length === 0">
+          <p>No documents yet</p>
+          <button class="btn btn-primary btn-sm" (click)="uploadDocument()">Upload First Document</button>
+        </div>
+      </div>
+
+      <!-- Assessments Tab -->
+      <div class="tab-pane" *ngIf="activeTab === 'assessments'">
+        <div class="section-header">
+          <h3>Assessments</h3>
+          <button class="btn btn-sm btn-primary" (click)="createAssessment()">
+            + New Assessment
+          </button>
+        </div>
+
+        <div class="assessments-list" *ngIf="assessments && assessments.length > 0">
+          <div class="assessment-item" *ngFor="let assessment of assessments">
+            <div class="assessment-header">
+              <h4>{{ assessment.title || assessment.assessmentNumber || assessment.assessmentType }}</h4>
+              <span class="assessment-type">{{ assessment.assessmentType }}</span>
+            </div>
+            <div class="assessment-dates">
+              <span *ngIf="assessment.scheduledDate">Scheduled: {{ assessment.scheduledDate | date: 'dd MMM yyyy' }}</span>
+              <span *ngIf="assessment.completedDate">Completed: {{ assessment.completedDate | date: 'dd MMM yyyy' }}</span>
+              <span *ngIf="assessment.status">{{ formatReadable(assessment.status) }}</span>
+              <span *ngIf="!assessment.completedDate && !assessment.status" class="text-warning">Pending</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="!assessments || assessments.length === 0">
+          <p>No assessments yet</p>
+          <button class="btn btn-primary btn-sm" (click)="createAssessment()">Create First Assessment</button>
+        </div>
+      </div>
+
+      <!-- Case Timeline Tab -->
+      <div class="tab-pane" *ngIf="activeTab === 'activity'">
+        <h3>Case Timeline</h3>
+        <p class="timeline-intro">
+          Visits, staff actions, service referrals, internal referrals, and notes recorded on this case.
+        </p>
+        <div class="timeline" *ngIf="getCaseTimeline().length > 0">
+          <div class="timeline-item" *ngFor="let item of getCaseTimeline()">
+            <div class="timeline-marker"></div>
+            <div class="timeline-content">
+              <div class="activity-heading">
+                <span class="timeline-type">{{ getTimelineTypeLabel(item.type) }}</span>
+                <span class="timeline-status" *ngIf="item.status">{{ formatReadable(item.status) }}</span>
+              </div>
+              <p class="activity-action">{{ item.title }}</p>
+              <p class="activity-description">{{ item.description }}</p>
+              <p class="activity-meta">
+                <span>{{ item.actor }}</span> &middot;
+                <span>{{ item.date | date: 'dd MMM yyyy HH:mm' }}</span>
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="empty-state" *ngIf="getCaseTimeline().length === 0">
+          <p>No timeline activity recorded yet</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Document Modal -->
+<div class="modal-overlay" *ngIf="showDeleteDocumentModal" (click)="cancelDeleteDocument()">
+  <div class="modal-content compact-modal" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Delete Document</h2>
+      <button class="btn-close" type="button" (click)="cancelDeleteDocument()"></button>
+    </div>
+    <div class="modal-body">
+      <p>
+        Are you sure you want to delete
+        <strong>{{ documentPendingDelete?.documentName || 'this document' }}</strong>?
+      </p>
+      <p class="modal-help">This removes the document from the case and cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" type="button" (click)="cancelDeleteDocument()">Cancel</button>
+      <button class="btn btn-danger" type="button" (click)="confirmDeleteDocument()">Delete Document</button>
+    </div>
+  </div>
+</div>
+
+<!-- Loading State -->
+<div class="loading-container" *ngIf="loading">
+  <div class="spinner"></div>
+  <p>Loading case details...</p>
+</div>
+
+<!-- Close Case Modal -->
+<div class="modal-overlay" *ngIf="showCloseCaseModal" (click)="showCloseCaseModal = false">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2>Close Case</h2>
+      <button class="btn-close" (click)="showCloseCaseModal = false"></button>
+    </div>
+    <div class="modal-body">
+      <p>Are you sure you want to close this case?</p>
+      <div class="form-group">
+        <label>Closure Reason *</label>
+        <textarea
+          [(ngModel)]="closureReason"
+          placeholder="Enter reason for closing this case"
+          rows="3"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Outcome</label>
+        <textarea
+          [(ngModel)]="closureOutcome"
+          placeholder="Describe the outcome of this case"
+          rows="3"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="showCloseCaseModal = false">Cancel</button>
+      <button class="btn btn-danger" (click)="confirmCloseCase()">Close Case</button>
+    </div>
+  </div>
+</div>
+
+<!-- Case Action Modal -->
+<div class="modal-overlay" *ngIf="caseModal.isOpen && !showCloseCaseModal" (click)="closeModal()">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h2 *ngIf="caseModal.type === 'status'">Change Case Status</h2>
+      <h2 *ngIf="caseModal.type === 'priority'">Set Case Priority</h2>
+      <h2 *ngIf="caseModal.type === 'assign'">Assign Case Staff</h2>
+      <h2 *ngIf="caseModal.type === 'reopen'">Reopen Case</h2>
+      <button class="btn-close" (click)="closeModal()"></button>
+    </div>
+    <div class="modal-body">
+      <div *ngIf="caseModal.type === 'status'" class="form-group">
+        <label>Status</label>
+        <select class="form-select" [(ngModel)]="selectedStatus">
+          <option *ngFor="let status of caseStatuses" [ngValue]="status.value">{{ status.label }}</option>
+        </select>
+      </div>
+
+      <div *ngIf="caseModal.type === 'priority'" class="form-group">
+        <label>Priority</label>
+        <select class="form-select" [(ngModel)]="selectedPriority">
+          <option *ngFor="let priority of priorities" [ngValue]="priority.value">{{ priority.label }}</option>
+        </select>
+      </div>
+
+      <div *ngIf="caseModal.type === 'assign'" class="space-y-3">
+        <div class="form-group">
+          <label>Primary Staff Member</label>
+          <select class="form-select" [(ngModel)]="assignmentPrimaryWorkerId">
+            <option value="">Select primary staff member</option>
+            <option *ngFor="let user of users" [value]="user.id">{{ user.firstName }} {{ user.lastName }} - {{ getUserRoleLabel(user.role) }}</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Secondary Staff Member</label>
+          <select class="form-select" [(ngModel)]="assignmentSecondaryWorkerId">
+            <option value="">None</option>
+            <option *ngFor="let user of users" [value]="user.id">{{ user.firstName }} {{ user.lastName }} - {{ getUserRoleLabel(user.role) }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div *ngIf="caseModal.type === 'reopen'" class="form-group">
+        <label>Reason</label>
+        <textarea class="form-textarea" rows="3" [(ngModel)]="reopenReason" placeholder="Why is this case being reopened?"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" (click)="closeModal()">Cancel</button>
+      <button class="btn btn-primary" *ngIf="caseModal.type === 'status' && selectedStatus" (click)="updateCaseStatus(selectedStatus)">Save Status</button>
+      <button class="btn btn-primary" *ngIf="caseModal.type === 'priority' && selectedPriority" (click)="updateCasePriority(selectedPriority)">Save Priority</button>
+      <button class="btn btn-primary" *ngIf="caseModal.type === 'assign'" [disabled]="!assignmentPrimaryWorkerId" (click)="assignWorker(assignmentPrimaryWorkerId, assignmentSecondaryWorkerId || undefined)">Assign</button>
+      <button class="btn btn-primary" *ngIf="caseModal.type === 'reopen'" [disabled]="!reopenReason.trim()" (click)="reopenCase(reopenReason)">Reopen</button>
+    </div>
+  </div>
+</div>

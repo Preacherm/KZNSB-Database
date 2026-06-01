@@ -1,0 +1,118 @@
+<div>
+    <div class="absolute inset-0">
+        <img src="/assets/images/auth/bg-gradient.png" alt="image" class="h-full w-full object-cover" />
+    </div>
+
+    <div
+        class="relative flex min-h-screen items-center justify-center bg-[url(/assets/images/auth/map.png)] bg-cover bg-center bg-no-repeat px-6 py-10 dark:bg-[#060818] sm:px-16"
+    >
+        <img src="/assets/images/auth/coming-soon-object1.png" alt="image" class="absolute left-0 top-1/2 h-full max-h-[893px] -translate-y-1/2" />
+        <img src="/assets/images/auth/coming-soon-object2.png" alt="image" class="absolute left-24 top-0 h-40 md:left-[30%]" />
+        <img src="/assets/images/auth/coming-soon-object3.png" alt="image" class="absolute right-0 top-0 h-[300px]" />
+        <img src="/assets/images/auth/polygon-object.svg" alt="image" class="absolute bottom-0 end-[28%]" />
+        
+        <div
+            class="relative w-full max-w-[870px] rounded-md bg-[linear-gradient(45deg,#fff9f9_0%,rgba(255,255,255,0)_25%,rgba(255,255,255,0)_75%,_#fff9f9_100%)] p-2 dark:bg-[linear-gradient(52.22deg,#0E1726_0%,rgba(14,23,38,0)_18.66%,rgba(14,23,38,0)_51.04%,rgba(14,23,38,0)_80.07%,#0E1726_100%)]"
+        >
+            <div class="relative flex flex-col justify-center rounded-md bg-white/60 px-6 py-20 backdrop-blur-lg dark:bg-black/50 lg:min-h-[500px]">
+                <div class="mx-auto w-full max-w-[440px]">
+                    <div class="mb-10">
+                        <img src="/assets/images/logo/logo.png" alt="KZN Society for the Blind" class="mx-auto mb-6 w-72" />
+                        <h1 class="text-3xl font-extrabold uppercase !leading-snug text-[#c0392b] md:text-4xl">Sign in</h1>
+                        <p class="text-base font-bold leading-normal text-white-dark">Enter your email and password to access the KZN SB Database</p>
+                    </div>
+
+                    <!-- Error Message -->
+                    <div *ngIf="error" class="mb-4 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+                        <div class="flex">
+                            <div class="ml-3">
+                                <h3 class="text-sm font-medium">Login Failed</h3>
+                                <p class="mt-1 text-sm">{{ error }}</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" class="space-y-5 dark:text-white">
+                        <div>
+                            <label for="Email">Email</label>
+                            <div class="relative text-white-dark">
+                                <input 
+                                    id="Email" 
+                                    type="email" 
+                                    placeholder="Enter Email" 
+                                    formControlName="email"
+                                    class="form-input ps-10 placeholder:text-white-dark"
+                                    [class.border-red-500]="submitted && f['email'].errors"
+                                />
+                                <span class="absolute start-4 top-1/2 -translate-y-1/2">
+                                    <icon-mail [fill]="true" />
+                                </span>
+                            </div>
+                            <div *ngIf="submitted && f['email'].errors" class="mt-1 text-sm text-red-500">
+                                <div *ngIf="f['email'].errors['required']">Email is required</div>
+                                <div *ngIf="f['email'].errors['email']">Please enter a valid email address</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="Password">Password</label>
+                            <div class="relative text-white-dark">
+                                <input 
+                                    id="Password" 
+                                    [type]="showPassword ? 'text' : 'password'" 
+                                    placeholder="Enter Password" 
+                                    formControlName="password"
+                                    class="form-input ps-10 pe-10 placeholder:text-white-dark"
+                                    [class.border-red-500]="submitted && f['password'].errors"
+                                />
+                                <span class="absolute start-4 top-1/2 -translate-y-1/2">
+                                    <icon-lock-dots [fill]="true" />
+                                </span>
+                                <button 
+                                    type="button"
+                                    class="absolute end-4 top-1/2 -translate-y-1/2 text-white-dark hover:text-primary"
+                                    (click)="togglePasswordVisibility()"
+                                >
+                                    <span *ngIf="!showPassword">👁️</span>
+                                    <span *ngIf="showPassword">🙈</span>
+                                </button>
+                            </div>
+                            <div *ngIf="submitted && f['password'].errors" class="mt-1 text-sm text-red-500">
+                                <div *ngIf="f['password'].errors['required']">Password is required</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="flex cursor-pointer items-center">
+                                <input type="checkbox" formControlName="rememberMe" class="form-checkbox bg-white dark:bg-black" />
+                                <span class="text-white-dark">Remember me</span>
+                            </label>
+                        </div>
+
+                        <button 
+                            type="submit" 
+                            class="btn btn-gradient !mt-6 w-full border-0 uppercase shadow-[0_10px_20px_-10px_rgba(192,57,43,0.44)]"
+                            [disabled]="loading"
+                        >
+                            <span *ngIf="loading" class="mr-2">
+                                <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </span>
+                            {{ loading ? 'Signing in...' : 'Sign in' }}
+                        </button>
+                    </form>
+
+                    <div class="mt-8 text-center dark:text-white">
+                        Need help accessing your account?
+                        <a href="https://afriitech.co.za/contact/" target="_blank" class="uppercase text-primary underline transition hover:text-black dark:hover:text-white">
+                            Contact Support
+                        </a>
+                    </div>
+                </div>
+                <p class="absolute bottom-6 w-full text-center dark:text-white">© {{ currYear }} KZN SB Database. All Rights Reserved.</p>
+            </div>
+        </div>
+    </div>
+</div>

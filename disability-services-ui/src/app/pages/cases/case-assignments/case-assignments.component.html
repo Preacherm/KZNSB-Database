@@ -1,0 +1,232 @@
+<div>
+    <!-- Breadcrumb -->
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a href="javascript:;" class="text-primary hover:underline">Management</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <a [routerLink]="['/cases']" class="text-primary hover:underline">Cases</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Case Assignments</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <!-- Header -->
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Case Assignments</h1>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Manage case assignments across workers
+                </p>
+            </div>
+        </div>
+
+        <!-- View Tabs -->
+        <div class="mb-6 border-b border-gray-200 dark:border-gray-700">
+            <nav class="-mb-px flex space-x-8" aria-label="Tabs">
+                <button
+                    (click)="setViewMode('unassigned')"
+                    [class]="viewMode === 'unassigned'
+                        ? 'border-primary text-primary'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                    class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    Unassigned Cases ({{ unassignedCases.length }})
+                </button>
+                <button
+                    (click)="setViewMode('by-worker')"
+                    [class]="viewMode === 'by-worker'
+                        ? 'border-primary text-primary'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                    class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    By Worker
+                </button>
+                <button
+                    (click)="setViewMode('workload')"
+                    [class]="viewMode === 'workload'
+                        ? 'border-primary text-primary'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'"
+                    class="whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    Workload Overview
+                </button>
+            </nav>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="loading" class="flex items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="error" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <div class="flex">
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">Error</h3>
+                    <p class="mt-1 text-sm">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Unassigned Cases View -->
+        <div *ngIf="!loading && viewMode === 'unassigned'" class="panel">
+            <div class="mb-4 flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <button
+                        (click)="selectAllUnassigned()"
+                        class="btn btn-outline-secondary btn-sm">
+                        Select All
+                    </button>
+                    <button
+                        (click)="clearSelection()"
+                        class="btn btn-outline-secondary btn-sm"
+                        [disabled]="selectedCases.size === 0">
+                        Clear Selection
+                    </button>
+                    <span class="text-sm text-gray-600 dark:text-gray-400" *ngIf="selectedCases.size > 0">
+                        {{ selectedCases.size }} selected
+                    </span>
+                </div>
+                <div *ngIf="selectedCases.size > 0 && canAssignCases()" class="flex items-center space-x-2">
+                    <select [(ngModel)]="selectedWorkerId" class="form-select">
+                        <option value="">Select Worker...</option>
+                        <option *ngFor="let worker of workerStats" [value]="worker.userId">
+                            {{ worker.userName }} ({{ worker.totalCases }} cases)
+                        </option>
+                    </select>
+                    <button
+                        (click)="bulkAssign()"
+                        class="btn btn-primary"
+                        [disabled]="!selectedWorkerId">
+                        Assign Selected
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th width="30"><input type="checkbox" class="form-checkbox"></th>
+                            <th>Case Number</th>
+                            <th>Client</th>
+                            <th>Title</th>
+                            <th>Status</th>
+                            <th>Priority</th>
+                            <th>Opened Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let case of getFilteredUnassignedCases()" (click)="viewCase(case.id)">
+                            <td (click)="$event.stopPropagation()">
+                                <input
+                                    type="checkbox"
+                                    class="form-checkbox"
+                                    [checked]="isSelected(case.id)"
+                                    (change)="toggleCaseSelection(case.id)">
+                            </td>
+                            <td>{{ case.caseNumber }}</td>
+                            <td>{{ case.personFullName }}</td>
+                            <td>{{ case.title }}</td>
+                            <td>
+                                <span class="badge" [ngClass]="getStatusColor(case.status)">
+                                    {{ case.status }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge" [ngClass]="getPriorityColor(case.priority)">
+                                    {{ case.priority }}
+                                </span>
+                            </td>
+                            <td>{{ formatDate(case.openedDate) }}</td>
+                            <td (click)="$event.stopPropagation()">
+                                <button class="btn btn-sm btn-primary">Assign</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div *ngIf="getFilteredUnassignedCases().length === 0" class="text-center py-12">
+                <div class="text-gray-400 text-6xl mb-4">✓</div>
+                <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">All cases assigned</h3>
+                <p class="text-gray-500">There are no unassigned cases at the moment.</p>
+            </div>
+        </div>
+
+        <!-- By Worker View -->
+        <div *ngIf="!loading && viewMode === 'by-worker'" class="space-y-4">
+            <div *ngFor="let worker of workerStats" class="panel">
+                <div class="mb-4 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-lg font-semibold dark:text-white">{{ worker.userName }}</h3>
+                        <p class="text-sm text-gray-600 dark:text-gray-400">
+                            Total: {{ worker.totalCases }} cases
+                        </p>
+                    </div>
+                    <button
+                        (click)="viewWorkerCases(worker.userId)"
+                        class="btn btn-outline-primary btn-sm">
+                        View All Cases
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-4 gap-4 text-center">
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div class="text-2xl font-bold text-green-600">{{ worker.openCases }}</div>
+                        <div class="text-sm text-gray-600 dark:text-gray-400">Open</div>
+                    </div>
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div class="text-2xl font-bold text-blue-600">{{ worker.inProgressCases }}</div>
+                        <div class="text-sm text-gray-600 dark:text-gray-400">In Progress</div>
+                    </div>
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div class="text-2xl font-bold text-orange-600">{{ worker.highPriorityCases }}</div>
+                        <div class="text-sm text-gray-600 dark:text-gray-400">High Priority</div>
+                    </div>
+                    <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                        <div class="text-2xl font-bold text-red-600">{{ worker.urgentCases }}</div>
+                        <div class="text-sm text-gray-600 dark:text-gray-400">Urgent</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Workload Overview -->
+        <div *ngIf="!loading && viewMode === 'workload'" class="panel">
+            <div class="table-responsive">
+                <table class="table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Worker Name</th>
+                            <th class="text-center">Total Cases</th>
+                            <th class="text-center">Open</th>
+                            <th class="text-center">In Progress</th>
+                            <th class="text-center">On Hold</th>
+                            <th class="text-center">High Priority</th>
+                            <th class="text-center">Urgent</th>
+                            <th>Workload Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let worker of workerStats">
+                            <td>{{ worker.userName }}</td>
+                            <td class="text-center font-semibold">{{ worker.totalCases }}</td>
+                            <td class="text-center">{{ worker.openCases }}</td>
+                            <td class="text-center">{{ worker.inProgressCases }}</td>
+                            <td class="text-center">{{ worker.onHoldCases }}</td>
+                            <td class="text-center">{{ worker.highPriorityCases }}</td>
+                            <td class="text-center">{{ worker.urgentCases }}</td>
+                            <td>
+                                <span class="badge" [ngClass]="getWorkloadColor(worker)">
+                                    {{ getWorkloadStatus(worker) | uppercase }}
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,224 @@
+<div [ngClass]="{ 'dark text-white-dark': store.semidark }">
+    <nav class="sidebar fixed bottom-0 top-0 z-50 h-full min-h-screen w-[260px] shadow-[5px_0_25px_0_rgba(94,92,154,0.1)] transition-all duration-300">
+        <div class="h-full bg-white dark:bg-[#0e1726]">
+            <!-- Header -->
+            <div class="flex items-center justify-between px-4 py-3">
+                <a routerLink="/" class="main-logo flex shrink-0 items-center">
+                    <img class="ml-[5px] w-8 flex-none" src="/assets/images/logo/icon.png" alt="KZN Society for the Blind" />
+                    <span class="align-middle text-2xl font-semibold dark:text-white-light lg:inline ltr:ml-1.5 rtl:mr-1.5">
+                        KZN Blind
+                    </span>
+                </a>
+                <a
+                    href="javascript:;"
+                    class="collapse-icon flex h-8 w-8 items-center rounded-full transition duration-300 hover:bg-gray-500/10 hover:text-primary dark:text-white-light dark:hover:bg-dark-light/10 rtl:rotate-180"
+                    (click)="storeData.dispatch({ type: 'toggleSidebar'})"
+                >
+                    <icon-carets-down class="m-auto rotate-90" />
+                </a>
+            </div>
+
+            <!-- User Info -->
+            <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700" *ngIf="currentUser">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-primary rounded-full flex items-center justify-center text-white text-sm font-semibold">
+                        {{currentUser.firstName?.charAt(0)}}{{currentUser.lastName?.charAt(0)}}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-gray-900 dark:text-white truncate">
+                            {{currentUser.firstName}} {{currentUser.lastName}}
+                        </p>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
+                            {{getRoleDisplayName()}}
+                        </p>
+                        <p class="text-xs text-gray-400 dark:text-gray-500 truncate" *ngIf="currentUser.role !== 'SuperAdmin'">
+                            {{getOrganizationName()}}
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation Menu -->
+            <ng-scrollbar class="relative !h-[calc(100vh-140px)]" appearance="compact">
+                <ul class="relative space-y-0.5 p-4 py-0 font-semibold">
+
+                    <!-- Dynamic Menu Items -->
+                    <ng-container *ngFor="let item of getFilteredMenuItems()">
+
+                        <!-- Menu Item with Children (Accordion) -->
+                        <li class="accordion menu nav-item" *ngIf="item.children && hasAccessibleChildren(item)">
+                            <button
+                                type="button"
+                                class="nav-link group w-full"
+                                [ngClass]="{
+                                    active: activeDropdown.includes(getMenuItemId(item)) || isActiveParent(item)
+                                }"
+                                (click)="toggleAccordion(getMenuItemId(item))"
+                            >
+                                <div class="flex items-center">
+                                    <icon-menu-dashboard *ngIf="item.label === 'Dashboard'" class="shrink-0 group-hover:!text-primary" />
+                                    <icon-menu-users *ngIf="item.label === 'Users'" class="shrink-0 group-hover:!text-primary" />
+                                    <icon-menu-organizations *ngIf="item.label === 'Organizations'" class="shrink-0 group-hover:!text-primary" />
+                                    <icon-menu-cases *ngIf="item.label === 'Cases'" class="shrink-0 group-hover:!text-primary" />
+                                    <icon-menu-cases *ngIf="item.label === 'Assist Client'" class="shrink-0 group-hover:!text-primary" />
+                                    <icon-menu-persons *ngIf="item.label === 'Clients'" class="shrink-0 group-hover:!text-primary" />
+                                    <icon-menu-services *ngIf="item.label === 'Services'" class="shrink-0 group-hover:!text-primary" />
+                                    <icon-menu-reports *ngIf="item.label === 'Assessments'" class="shrink-0 group-hover:!text-primary" />
+                                    <icon-menu-reports *ngIf="item.label === 'Reports'" class="shrink-0 group-hover:!text-primary" />
+                                    <icon-menu-components *ngIf="item.label === 'Settings'" class="shrink-0 group-hover:!text-primary" />
+
+                                    <span class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                        {{ item.label }}
+                                    </span>
+                                    <span
+                                        *ngIf="item.badge"
+                                        [class]="'ml-auto px-2 py-1 text-xs rounded-full ' + (item.badgeColor || 'bg-primary text-white')">
+                                        {{item.badge}}
+                                    </span>
+                                </div>
+                                <div [ngClass]="{ 'rtl:rotate-90 -rotate-90': !activeDropdown.includes(getMenuItemId(item)) }">
+                                    <icon-caret-down />
+                                </div>
+                            </button>
+                            <div [@slideDownUp]="!activeDropdown.includes(getMenuItemId(item))" class="accordion-content">
+                                <ul class="sub-menu text-gray-500">
+                                    <li *ngFor="let child of getFilteredChildren(item.children)">
+                                        <a
+                                            [routerLink]="child.route"
+                                            routerLinkActive="active"
+                                            (click)="toggleMobileMenu()"
+                                            class="flex items-center justify-between">
+                                            <span>{{ child.label }}</span>
+                                            <span
+                                                *ngIf="child.badge"
+                                                [class]="'px-2 py-1 text-xs rounded-full ' + (child.badgeColor || 'bg-gray-200 text-gray-700')">
+                                                {{child.badge}}
+                                            </span>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </li>
+
+                        <!-- Single Menu Item (No Children) -->
+                        <li class="nav-item" *ngIf="!item.children && item.route">
+                            <a
+                                [routerLink]="item.route"
+                                class="group"
+                                routerLinkActive="active"
+                                (click)="toggleMobileMenu()">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center">
+                                        <icon-menu-dashboard *ngIf="item.label === 'Dashboard'" class="shrink-0 group-hover:!text-primary" />
+                                        <icon-menu-dashboard *ngIf="item.label === 'Organization Dashboard'" class="shrink-0 group-hover:!text-primary" />
+                                        <icon-menu-users *ngIf="item.label === 'Users'" class="shrink-0 group-hover:!text-primary" />
+                                        <icon-menu-organizations *ngIf="item.label === 'Organizations'" class="shrink-0 group-hover:!text-primary" />
+                                        <icon-menu-cases *ngIf="item.label === 'Cases'" class="shrink-0 group-hover:!text-primary" />
+                                        <icon-menu-cases *ngIf="item.label === 'Assist Client'" class="shrink-0 group-hover:!text-primary" />
+                                        <icon-menu-persons *ngIf="item.label === 'Persons'" class="shrink-0 group-hover:!text-primary" />
+                                        <icon-menu-services *ngIf="item.label === 'Services'" class="shrink-0 group-hover:!text-primary" />
+                                        <icon-menu-reports *ngIf="item.label === 'Assessments'" class="shrink-0 group-hover:!text-primary" />
+                                        <icon-menu-reports *ngIf="item.label === 'Reports'" class="shrink-0 group-hover:!text-primary" />
+                                        <icon-menu-components *ngIf="item.label === 'Settings'" class="shrink-0 group-hover:!text-primary" />
+
+                                        <span class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                            {{ item.label }}
+                                        </span>
+                                    </div>
+                                    <span
+                                        *ngIf="item.badge"
+                                        [class]="'px-2 py-1 text-xs rounded-full ' + (item.badgeColor || 'bg-primary text-white')">
+                                        {{item.badge}}
+                                    </span>
+                                </div>
+                            </a>
+                        </li>
+                    </ng-container>
+
+                    <!-- Quick Actions -->
+                    <li class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-6" *ngIf="hasPermission(['SuperAdmin', 'OrganizationAdmin', 'SocialWorker', 'CaseManager', 'ServiceCoordinator', 'Assessor'])">
+                        <h2 class="-mx-4 mb-1 flex items-center bg-white-light/30 px-7 py-3 font-extrabold uppercase dark:bg-dark dark:bg-opacity-[0.08] text-xs">
+                            <icon-minus class="hidden h-5 w-4 flex-none" />
+                            <span>Quick Actions</span>
+                        </h2>
+                    </li>
+
+                    <li class="nav-item" *ngIf="hasPermission(['SuperAdmin', 'OrganizationAdmin', 'SocialWorker', 'CaseManager', 'ServiceCoordinator', 'Assessor'])">
+                        <a routerLink="/visits/new" class="group" routerLinkActive="active" (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-cases class="shrink-0 group-hover:!text-primary" />
+                                <span class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Assist Client
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    <li class="nav-item" *ngIf="hasPermission(['SuperAdmin', 'OrganizationAdmin'])">
+                        <a routerLink="/users/create" class="group" routerLinkActive="active" (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-users class="shrink-0 group-hover:!text-primary" />
+                                <span class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Add User
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    <li class="nav-item" *ngIf="hasPermission(['SuperAdmin', 'OrganizationAdmin'])">
+                        <a routerLink="/cases/create" class="group" routerLinkActive="active" (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-cases class="shrink-0 group-hover:!text-primary" />
+                                <span class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Create Case
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    <li class="nav-item" *ngIf="hasPermission(['SuperAdmin', 'OrganizationAdmin', 'ServiceCoordinator', 'SocialWorker', 'CaseManager'])">
+                        <a routerLink="/service-referrals/create" class="group" routerLinkActive="active" (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-services class="shrink-0 group-hover:!text-primary" />
+                                <span class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    Create Referral
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    <!-- Account -->
+                    <li class="mt-6 border-t border-gray-200 dark:border-gray-700 pt-6">
+                        <h2 class="-mx-4 mb-1 flex items-center bg-white-light/30 px-7 py-3 font-extrabold uppercase dark:bg-dark dark:bg-opacity-[0.08] text-xs">
+                            <icon-minus class="hidden h-5 w-4 flex-none" />
+                            <span>Account</span>
+                        </h2>
+                    </li>
+
+                    <li class="nav-item">
+                        <a routerLink="/users/profile" class="group" routerLinkActive="active" (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <icon-menu-users class="shrink-0 group-hover:!text-primary" />
+                                <span class="text-black dark:text-[#506690] dark:group-hover:text-white-dark ltr:pl-3 rtl:pr-3">
+                                    My Profile
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                    <li class="nav-item">
+                        <a href="javascript:;" class="group text-red-600 dark:text-red-400" (click)="logout()">
+                            <div class="flex items-center">
+                                <icon-logout class="shrink-0 group-hover:!text-red-700" />
+                                <span class="text-red-600 dark:text-red-400 group-hover:text-red-700 dark:group-hover:text-red-300 ltr:pl-3 rtl:pr-3">
+                                    Logout
+                                </span>
+                            </div>
+                        </a>
+                    </li>
+
+                </ul>
+            </ng-scrollbar>
+        </div>
+    </nav>
+</div>

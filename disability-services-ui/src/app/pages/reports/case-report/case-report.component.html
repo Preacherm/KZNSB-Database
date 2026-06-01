@@ -1,0 +1,139 @@
+<div>
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Case Reports</h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Detailed case information with filtering</p>
+        </div>
+        <a routerLink="/reports" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="panel p-4 mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">From Date</label>
+                <input type="date" [(ngModel)]="fromDate" class="form-input w-full" />
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">To Date</label>
+                <input type="date" [(ngModel)]="toDate" class="form-input w-full" />
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">Status</label>
+                <select [(ngModel)]="statusFilter" (change)="applyFilters()" class="form-select w-full">
+                    <option value="">All</option>
+                    <option value="Open">Open</option>
+                    <option value="InProgress">In Progress</option>
+                    <option value="Closed">Closed</option>
+                    <option value="Transferred">Transferred</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">Search</label>
+                <input type="text" [(ngModel)]="searchTerm" (input)="applyFilters()" placeholder="Case #, name, worker..." class="form-input w-full" />
+            </div>
+            <button (click)="loadReport()" class="btn btn-primary" [disabled]="loading">
+                <span *ngIf="!loading">Generate Report</span>
+                <span *ngIf="loading">Loading...</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5" *ngIf="filteredCases.length > 0">
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-gray-900 dark:text-white">{{filteredCases.length}}</div>
+            <div class="text-xs text-gray-500">Total Cases</div>
+        </div>
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-blue-600">{{totalOpen}}</div>
+            <div class="text-xs text-gray-500">Open</div>
+        </div>
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-green-600">{{totalClosed}}</div>
+            <div class="text-xs text-gray-500">Closed</div>
+        </div>
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-orange-600">{{avgDaysOpen}}</div>
+            <div class="text-xs text-gray-500">Avg Days Open</div>
+        </div>
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-purple-600">{{totalSharedCases}}</div>
+            <div class="text-xs text-gray-500">Shared Cases</div>
+        </div>
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-yellow-600">{{totalOpenInternalReferrals}}</div>
+            <div class="text-xs text-gray-500">Open Internal Referrals</div>
+        </div>
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-cyan-600">{{totalExternalTransfers}}</div>
+            <div class="text-xs text-gray-500">External Transfers</div>
+        </div>
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-purple-600">{{totalAchievements}}</div>
+            <div class="text-xs text-gray-500">Achievements</div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="panel overflow-hidden" *ngIf="!loading">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm" *ngIf="filteredCases.length > 0">
+                <thead class="bg-gray-50 dark:bg-gray-800">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Case #</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Client</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Disability</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Assigned To</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Team</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Days Open</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Visits</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Achieve</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Referrals</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">External</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Internal</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Assessments</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Last Activity</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let c of filteredCases" class="border-b dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                        <td class="px-4 py-3 font-medium">
+                            <a [routerLink]="['/cases', c.caseId]" class="text-primary hover:underline">{{c.caseNumber}}</a>
+                        </td>
+                        <td class="px-4 py-3">{{c.personName}}</td>
+                        <td class="px-4 py-3 text-gray-500">{{c.primaryDisability}}</td>
+                        <td class="px-4 py-3">
+                            <span class="px-2 py-0.5 rounded-full text-xs font-medium" [ngClass]="getStatusClass(c.status)">{{c.status}}</span>
+                        </td>
+                        <td class="px-4 py-3 text-gray-500">{{c.assignedSocialWorker}}</td>
+                        <td class="px-4 py-3 text-gray-500 text-sm max-w-[220px]">
+                            <div class="truncate" [title]="c.participants">{{c.participants || c.assignedSocialWorker}}</div>
+                            <div class="text-xs text-gray-400">{{c.participantCount || 1}} staff</div>
+                        </td>
+                        <td class="px-4 py-3 text-right">{{c.daysOpen}}</td>
+                        <td class="px-4 py-3 text-right">{{c.totalVisits}}</td>
+                        <td class="px-4 py-3 text-right">{{c.totalCaseActions}}</td>
+                        <td class="px-4 py-3 text-right text-purple-600 font-medium">{{c.achievementsRecorded}}</td>
+                        <td class="px-4 py-3 text-right">{{c.completedReferrals}}/{{c.totalReferrals}}</td>
+                        <td class="px-4 py-3 text-right">
+                            <span class="text-success">{{c.completedExternalTransfers}}</span>
+                            <span class="text-gray-400">/{{c.externalTransfers}}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <span class="text-success">{{c.completedInternalReferrals}}</span>
+                            <span class="text-gray-400">/{{c.internalReferrals}}</span>
+                        </td>
+                        <td class="px-4 py-3 text-right">{{c.totalAssessments}}</td>
+                        <td class="px-4 py-3 text-gray-500 text-sm truncate max-w-[200px]">{{c.lastActivity}}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div *ngIf="filteredCases.length === 0 && !error" class="p-8 text-center text-gray-500">
+                No cases found for the selected criteria. Adjust your filters and try again.
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,89 @@
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a routerLink="/users/profile" class="text-primary hover:underline">My Profile</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Preferences</span>
+        </li>
+    </ul>
+    <div class="pt-5">
+        <div class="mb-5">
+            <h5 class="text-lg font-semibold dark:text-white-light">Preferences</h5>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Customize your experience</p>
+        </div>
+
+        <div class="space-y-6">
+            <!-- Theme Selection -->
+            <div class="panel">
+                <h5 class="mb-4 text-lg font-semibold">Choose Theme</h5>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-5">Select your preferred appearance</p>
+                <div class="flex gap-8">
+                    <label class="inline-flex cursor-pointer">
+                        <input class="form-radio cursor-pointer ltr:mr-4 rtl:ml-4" type="radio" name="flexRadioDefault" checked />
+                        <span>
+                            <img class="ms-3" width="100" height="68" alt="Light Theme" src="/assets/images/settings-light.svg" />
+                            <p class="text-center text-sm text-gray-500 mt-2">Light</p>
+                        </span>
+                    </label>
+                    <label class="inline-flex cursor-pointer">
+                        <input class="form-radio cursor-pointer ltr:mr-4 rtl:ml-4" type="radio" name="flexRadioDefault" />
+                        <span>
+                            <img class="ms-3" width="100" height="68" alt="Dark Theme" src="/assets/images/settings-dark.svg" />
+                            <p class="text-center text-sm text-gray-500 mt-2">Dark</p>
+                        </span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Display Preferences -->
+            <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                <div class="panel space-y-5">
+                    <h5 class="text-lg font-semibold">Hide Sidebar</h5>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Sidebar will be <span class="text-primary">collapsed</span> by default</p>
+                    <label class="relative h-6 w-12">
+                        <input
+                            type="checkbox"
+                            class="custom_switch peer absolute z-10 h-full w-full cursor-pointer opacity-0"
+                            id="custom_switch_checkbox4"
+                        />
+                        <span
+                            for="custom_switch_checkbox4"
+                            class="block h-full rounded-full bg-[#ebedf2] before:absolute before:bottom-1 before:left-1 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-all before:duration-300 peer-checked:bg-primary peer-checked:before:left-7 dark:bg-dark dark:before:bg-white-dark dark:peer-checked:before:bg-white"
+                        ></span>
+                    </label>
+                </div>
+                <div class="panel space-y-5">
+                    <h5 class="text-lg font-semibold">Show Email</h5>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">Your <span class="text-primary">email</span> will be visible to other users</p>
+                    <label class="relative h-6 w-12">
+                        <input
+                            type="checkbox"
+                            class="custom_switch peer absolute z-10 h-full w-full cursor-pointer opacity-0"
+                            id="custom_switch_checkbox2"
+                        />
+                        <span
+                            for="custom_switch_checkbox2"
+                            class="block h-full rounded-full bg-[#ebedf2] before:absolute before:bottom-1 before:left-1 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-all before:duration-300 peer-checked:bg-primary peer-checked:before:left-7 dark:bg-dark dark:before:bg-white-dark dark:peer-checked:before:bg-white"
+                        ></span>
+                    </label>
+                </div>
+                <div class="panel space-y-5">
+                    <h5 class="text-lg font-semibold">Keyboard Shortcuts</h5>
+                    <p class="text-sm text-gray-500 dark:text-gray-400">When enabled, press <span class="text-primary">Ctrl</span> for help</p>
+                    <label class="relative h-6 w-12">
+                        <input
+                            type="checkbox"
+                            class="custom_switch peer absolute z-10 h-full w-full cursor-pointer opacity-0"
+                            id="custom_switch_checkbox3"
+                        />
+                        <span
+                            for="custom_switch_checkbox3"
+                            class="block h-full rounded-full bg-[#ebedf2] before:absolute before:bottom-1 before:left-1 before:h-4 before:w-4 before:rounded-full before:bg-white before:transition-all before:duration-300 peer-checked:bg-primary peer-checked:before:left-7 dark:bg-dark dark:before:bg-white-dark dark:peer-checked:before:bg-white"
+                        ></span>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

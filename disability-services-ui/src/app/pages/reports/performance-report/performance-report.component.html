@@ -1,0 +1,180 @@
+<div>
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Performance & Operations Report</h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Case, service, visit, documentation, and staff activity indicators</p>
+        </div>
+        <a routerLink="/reports" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="panel p-4 mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">From Date</label>
+                <input type="date" [(ngModel)]="fromDate" class="form-input w-full" />
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">To Date</label>
+                <input type="date" [(ngModel)]="toDate" class="form-input w-full" />
+            </div>
+            <button (click)="loadReport()" class="btn btn-primary" [disabled]="loading">
+                <span *ngIf="!loading">Generate Report</span>
+                <span *ngIf="loading">Loading...</span>
+            </button>
+        </div>
+    </div>
+
+    <div *ngIf="metrics && !loading">
+        <!-- Case Metrics -->
+        <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Case Metrics</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+            <div class="panel p-4">
+                <div class="text-3xl font-bold text-blue-600">{{metrics.newCases}}</div>
+                <div class="text-sm text-gray-500 mt-1">New Cases</div>
+            </div>
+            <div class="panel p-4">
+                <div class="text-3xl font-bold text-green-600">{{metrics.closedCases}}</div>
+                <div class="text-sm text-gray-500 mt-1">Closed Cases</div>
+            </div>
+            <div class="panel p-4">
+                <div class="text-3xl font-bold text-orange-600">{{metrics.averageCaseResolutionDays | number:'1.0-0'}}</div>
+                <div class="text-sm text-gray-500 mt-1">Avg Resolution (days)</div>
+            </div>
+            <div class="panel p-4">
+                <div class="text-3xl font-bold text-gray-700 dark:text-gray-300">{{metrics.serviceReferrals}}</div>
+                <div class="text-sm text-gray-500 mt-1">Service Referrals</div>
+            </div>
+        </div>
+
+        <!-- Completion Rates -->
+        <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Completion & Activity Indicators</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+            <div class="panel p-4 text-center" [ngClass]="getScoreBg(metrics.serviceCompletionRate)">
+                <div class="text-2xl font-bold" [ngClass]="getScoreColor(metrics.serviceCompletionRate)">{{metrics.serviceCompletionRate | number:'1.0-0'}}%</div>
+                <div class="text-xs text-gray-500 mt-1">Service Completion</div>
+            </div>
+            <div class="panel p-4 text-center" [ngClass]="getScoreBg(metrics.assessmentCompletionRate)">
+                <div class="text-2xl font-bold" [ngClass]="getScoreColor(metrics.assessmentCompletionRate)">{{metrics.assessmentCompletionRate | number:'1.0-0'}}%</div>
+                <div class="text-xs text-gray-500 mt-1">Assessment Completion</div>
+            </div>
+            <div class="panel p-4 text-center" [ngClass]="getScoreBg(metrics.clientSatisfactionScore)">
+                <div class="text-2xl font-bold" [ngClass]="getScoreColor(metrics.clientSatisfactionScore)">{{metrics.clientSatisfactionScore | number:'1.0-0'}}%</div>
+                <div class="text-xs text-gray-500 mt-1">Visit Completion</div>
+            </div>
+            <div class="panel p-4 text-center" [ngClass]="getScoreBg(metrics.serviceQualityScore)">
+                <div class="text-2xl font-bold" [ngClass]="getScoreColor(metrics.serviceQualityScore)">{{metrics.serviceQualityScore | number:'1.0-0'}}%</div>
+                <div class="text-xs text-gray-500 mt-1">Case Activity</div>
+            </div>
+            <div class="panel p-4 text-center" [ngClass]="getScoreBg(metrics.complianceScore)">
+                <div class="text-2xl font-bold" [ngClass]="getScoreColor(metrics.complianceScore)">{{metrics.complianceScore | number:'1.0-0'}}%</div>
+                <div class="text-xs text-gray-500 mt-1">Documentation</div>
+            </div>
+            <div class="panel p-4 text-center" [ngClass]="getScoreBg(metrics.staffUtilization)">
+                <div class="text-2xl font-bold" [ngClass]="getScoreColor(metrics.staffUtilization)">{{metrics.staffUtilization | number:'1.0-0'}}%</div>
+                <div class="text-xs text-gray-500 mt-1">Staff Utilization</div>
+            </div>
+        </div>
+
+        <h3 class="font-semibold text-gray-900 dark:text-white mb-3">Useful Operational Measures</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
+            <div class="panel p-4">
+                <div class="text-2xl font-bold text-gray-900 dark:text-white">{{metrics.caseBacklog | number:'1.0-0'}}</div>
+                <div class="text-xs text-gray-500 mt-1">Active Case Backlog</div>
+            </div>
+            <div class="panel p-4">
+                <div class="text-2xl font-bold text-gray-900 dark:text-white">{{metrics.averageServiceWaitTime | number:'1.0-0'}}</div>
+                <div class="text-xs text-gray-500 mt-1">Avg Service Wait Days</div>
+            </div>
+            <div class="panel p-4">
+                <div class="text-2xl font-bold text-gray-900 dark:text-white">{{metrics.assessmentsCompleted}}</div>
+                <div class="text-xs text-gray-500 mt-1">Assessments Done</div>
+            </div>
+            <div class="panel p-4">
+                <div class="text-2xl font-bold text-gray-900 dark:text-white">{{metrics.averageAssessmentDuration | number:'1.0-0'}}</div>
+                <div class="text-xs text-gray-500 mt-1">Avg Assessment Days</div>
+            </div>
+            <div class="panel p-4">
+                <div class="text-2xl font-bold text-gray-900 dark:text-white">{{metrics.budgetUtilization | number:'1.0-0'}}</div>
+                <div class="text-xs text-gray-500 mt-1">Logs & Documents</div>
+            </div>
+            <div class="panel p-4">
+                <div class="text-2xl font-bold text-gray-900 dark:text-white">{{metrics.resourceEfficiency | number:'1.0-0'}}%</div>
+                <div class="text-xs text-gray-500 mt-1">Service Capacity Available</div>
+            </div>
+        </div>
+
+        <!-- Staff Workload & Org Performance Tables -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Staff Workload -->
+            <div class="panel p-5" *ngIf="workloads.length > 0">
+                <h3 class="font-semibold text-gray-900 dark:text-white mb-4">Staff Workload</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b dark:border-gray-700">
+                                <th class="text-left py-2 text-gray-500 font-medium">Name</th>
+                                <th class="text-left py-2 text-gray-500 font-medium">Role</th>
+                                <th class="text-right py-2 text-gray-500 font-medium">Active</th>
+                                <th class="text-right py-2 text-gray-500 font-medium">Pending</th>
+                                <th class="text-right py-2 text-gray-500 font-medium">Completed</th>
+                                <th class="text-right py-2 text-gray-500 font-medium">Score</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let u of workloads" class="border-b dark:border-gray-800">
+                                <td class="py-2 font-medium text-gray-900 dark:text-white">{{u.userName}}</td>
+                                <td class="py-2 text-gray-500">{{u.role}}</td>
+                                <td class="py-2 text-right">{{u.activeCases}}</td>
+                                <td class="py-2 text-right">{{u.pendingTasks}}</td>
+                                <td class="py-2 text-right">{{u.completedThisMonth}}</td>
+                                <td class="py-2 text-right">
+                                    <span class="inline-block px-2 py-0.5 rounded-full text-xs font-medium"
+                                          [ngClass]="u.workloadScore > 50 ? 'bg-red-100 text-red-800' : u.workloadScore > 30 ? 'bg-yellow-100 text-yellow-800' : 'bg-green-100 text-green-800'">
+                                        {{u.workloadScore}}
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Organization Performance -->
+            <div class="panel p-5" *ngIf="orgStats.length > 0">
+                <h3 class="font-semibold text-gray-900 dark:text-white mb-4">Organization Performance</h3>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b dark:border-gray-700">
+                                <th class="text-left py-2 text-gray-500 font-medium">Organization</th>
+                                <th class="text-right py-2 text-gray-500 font-medium">Services</th>
+                                <th class="text-right py-2 text-gray-500 font-medium">Active Ref.</th>
+                                <th class="text-right py-2 text-gray-500 font-medium">Completed</th>
+                                <th class="text-right py-2 text-gray-500 font-medium">Rate</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let o of orgStats" class="border-b dark:border-gray-800">
+                                <td class="py-2 font-medium text-gray-900 dark:text-white">{{o.organizationName}}</td>
+                                <td class="py-2 text-right">{{o.servicesOffered}}</td>
+                                <td class="py-2 text-right">{{o.activeReferrals}}</td>
+                                <td class="py-2 text-right">{{o.completedReferrals}}</td>
+                                <td class="py-2 text-right">
+                                    <span class="font-medium" [ngClass]="getScoreColor(o.completionRate)">
+                                        {{o.completionRate | number:'1.0-0'}}%
+                                    </span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div *ngIf="error && !loading" class="panel p-6 text-center">
+        <p class="text-red-600 dark:text-red-400 mb-3">{{error}}</p>
+        <button (click)="loadReport()" class="btn btn-primary btn-sm">Try Again</button>
+    </div>
+</div>

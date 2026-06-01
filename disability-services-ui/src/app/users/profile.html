@@ -1,0 +1,221 @@
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a routerLink="/users" class="text-primary hover:underline">Users</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>My Profile</span>
+        </li>
+    </ul>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="flex items-center justify-center h-64">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+    </div>
+
+    <div class="pt-5" *ngIf="!loading">
+        <!-- Success Message -->
+        <div *ngIf="successMessage" class="mb-5 flex items-center rounded-md bg-success/10 p-4 text-success">
+            <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"></path>
+            </svg>
+            {{successMessage}}
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            <!-- Profile Card -->
+            <div class="panel">
+                <div class="mb-5 flex items-center justify-between">
+                    <h5 class="text-lg font-semibold dark:text-white-light">Profile</h5>
+                    <button *ngIf="!editing" (click)="startEditing()" class="btn btn-primary rounded-full p-2 ltr:ml-auto rtl:mr-auto">
+                        <icon-pencil-paper />
+                    </button>
+                </div>
+                <div class="mb-5">
+                    <div class="flex flex-col items-center justify-center">
+                        <div class="mb-5 flex h-24 w-24 items-center justify-center rounded-full bg-gradient-to-r from-[#c0392b] to-[#e67e22] text-3xl font-bold text-white">
+                            {{getInitials()}}
+                        </div>
+                        <p class="text-xl font-semibold text-primary">
+                            {{userDetails?.firstName || currentUser.firstName}} {{userDetails?.lastName || currentUser.lastName}}
+                        </p>
+                    </div>
+                    <ul class="m-auto mt-5 flex max-w-[220px] flex-col space-y-4 font-semibold text-white-dark">
+                        <li class="flex items-center gap-2">
+                            <icon-coffee class="shrink-0" />
+                            {{getRoleDisplayName(userDetails?.role || currentUser.role)}}
+                        </li>
+                        <li class="flex items-center gap-2" *ngIf="userDetails?.organization?.name || currentUser.organizationName">
+                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path>
+                            </svg>
+                            {{userDetails?.organization?.name || currentUser.organizationName}}
+                        </li>
+                        <li>
+                            <a href="javascript:;" class="flex items-center gap-2">
+                                <icon-mail class="h-5 w-5 shrink-0" />
+                                <span class="truncate text-primary">{{userDetails?.email || currentUser.email}}</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Details Panel -->
+            <div class="panel lg:col-span-2 xl:col-span-3">
+                <!-- View Mode -->
+                <div *ngIf="!editing">
+                    <div class="mb-5">
+                        <h5 class="text-lg font-semibold dark:text-white-light">Account Details</h5>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">First Name</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+                                {{userDetails?.firstName || currentUser.firstName}}
+                            </dd>
+                        </div>
+                        <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Last Name</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+                                {{userDetails?.lastName || currentUser.lastName}}
+                            </dd>
+                        </div>
+                        <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Email Address</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+                                {{userDetails?.email || currentUser.email}}
+                            </dd>
+                        </div>
+                        <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Role</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+                                {{getRoleDisplayName(userDetails?.role || currentUser.role)}}
+                            </dd>
+                        </div>
+                        <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg" *ngIf="userDetails?.organization?.name || currentUser.organizationName">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Organization</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+                                {{userDetails?.organization?.name || currentUser.organizationName}}
+                            </dd>
+                        </div>
+                        <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg" *ngIf="userDetails?.organization?.type">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Organization Type</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+                                {{userDetails?.organization?.type}}
+                            </dd>
+                        </div>
+                        <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Account Status</dt>
+                            <dd class="mt-1">
+                                <span *ngIf="userDetails?.isActive" class="badge bg-success/10 text-success text-xs px-2 py-1 rounded-full">Active</span>
+                                <span *ngIf="userDetails && !userDetails.isActive" class="badge bg-danger/10 text-danger text-xs px-2 py-1 rounded-full">Inactive</span>
+                            </dd>
+                        </div>
+                        <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Email Confirmed</dt>
+                            <dd class="mt-1">
+                                <span *ngIf="userDetails?.emailConfirmed" class="badge bg-success/10 text-success text-xs px-2 py-1 rounded-full">Confirmed</span>
+                                <span *ngIf="userDetails && !userDetails.emailConfirmed" class="badge bg-warning/10 text-warning text-xs px-2 py-1 rounded-full">Pending</span>
+                            </dd>
+                        </div>
+                        <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Last Login</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+                                {{formatDateTime(userDetails?.lastLogin)}}
+                            </dd>
+                        </div>
+                        <div class="p-4 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <dt class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Account Created</dt>
+                            <dd class="mt-1 text-sm font-medium text-gray-900 dark:text-white">
+                                {{formatDate(userDetails?.createdAt)}}
+                            </dd>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Edit Mode -->
+                <div *ngIf="editing">
+                    <div class="mb-5 flex items-center justify-between">
+                        <h5 class="text-lg font-semibold dark:text-white-light">Edit Profile</h5>
+                    </div>
+
+                    <!-- Error Message -->
+                    <div *ngIf="errorMessage" class="mb-5 flex items-center rounded-md bg-danger/10 p-4 text-danger">
+                        <svg class="w-5 h-5 mr-3 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+                        </svg>
+                        {{errorMessage}}
+                    </div>
+
+                    <div class="max-w-lg space-y-5">
+                        <div>
+                            <label for="firstName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">First Name</label>
+                            <input
+                                id="firstName"
+                                type="text"
+                                [(ngModel)]="editForm.firstName"
+                                class="form-input"
+                                placeholder="Enter first name"
+                            />
+                        </div>
+                        <div>
+                            <label for="lastName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Last Name</label>
+                            <input
+                                id="lastName"
+                                type="text"
+                                [(ngModel)]="editForm.lastName"
+                                class="form-input"
+                                placeholder="Enter last name"
+                            />
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Email Address</label>
+                            <input
+                                type="email"
+                                [value]="userDetails?.email || currentUser.email"
+                                class="form-input bg-gray-100 dark:bg-gray-800 cursor-not-allowed"
+                                disabled
+                            />
+                            <p class="text-xs text-gray-400 mt-1">Email cannot be changed. Contact your administrator.</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">Role</label>
+                            <input
+                                type="text"
+                                [value]="getRoleDisplayName(userDetails?.role || currentUser.role)"
+                                class="form-input bg-gray-100 dark:bg-gray-800 cursor-not-allowed"
+                                disabled
+                            />
+                            <p class="text-xs text-gray-400 mt-1">Role is managed by your administrator.</p>
+                        </div>
+
+                        <div class="flex items-center gap-3 pt-4">
+                            <button
+                                type="button"
+                                (click)="saveProfile()"
+                                [disabled]="saving"
+                                class="btn btn-primary">
+                                <span *ngIf="saving" class="mr-2">
+                                    <svg class="animate-spin h-4 w-4 inline" fill="none" viewBox="0 0 24 24">
+                                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                    </svg>
+                                </span>
+                                {{saving ? 'Saving...' : 'Save Changes'}}
+                            </button>
+                            <button
+                                type="button"
+                                (click)="cancelEditing()"
+                                [disabled]="saving"
+                                class="btn btn-outline-danger">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

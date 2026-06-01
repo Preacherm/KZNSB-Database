@@ -1,0 +1,8 @@
+{
+  "scripts": {
+    "ef:migration:add": "dotnet ef migrations add",
+    "ef:migration:remove": "dotnet ef migrations remove",
+    "ef:database:update": "dotnet ef database update",
+    "ef:database:drop": "dotnet ef database drop"
+  }
+}

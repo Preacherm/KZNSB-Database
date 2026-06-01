@@ -1,0 +1,312 @@
+<div>
+    <!-- Breadcrumb Navigation -->
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a routerLink="/organizations" class="text-primary hover:underline">Organizations</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Create New</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <!-- Header -->
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Create New Organization</h1>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Add a new organization to the KZN SB Database
+                </p>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="error" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">Error Creating Organization</h3>
+                    <p class="mt-1 text-sm">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Form -->
+        <div class="panel">
+            <div class="mb-6">
+                <h2 class="text-lg font-semibold dark:text-white-light">Organization Information</h2>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Please provide the basic information about the organization.
+                </p>
+            </div>
+
+            <form [formGroup]="organizationForm" (ngSubmit)="onSubmit()" class="space-y-6">
+                <!-- Organization Name and Type -->
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Organization Name *
+                        </label>
+                        <input 
+                            id="name" 
+                            type="text" 
+                            formControlName="name"
+                            (input)="onFieldChange('name')"
+                            class="form-input w-full"
+                            [class.border-red-500]="isFieldInvalid('name')"
+                            placeholder="Enter organization name"
+                            maxlength="200"
+                        />
+                        <div *ngIf="isFieldInvalid('name')" class="mt-1 text-sm text-red-500">
+                            {{ getFieldError('name') }}
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">{{ getCharacterCount('name') }}/{{ getMaxLength('name') }} characters</p>
+                    </div>
+
+                    <div>
+                        <label for="type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Organization Type *
+                        </label>
+                        <select 
+                            id="type" 
+                            formControlName="type"
+                            (change)="onFieldChange('type')"
+                            class="form-select w-full"
+                            [class.border-red-500]="isFieldInvalid('type')">
+                            <option value="">Select organization type</option>
+                            <option *ngFor="let type of organizationTypes" [value]="type.value">
+                                {{ type.label }}
+                            </option>
+                        </select>
+                        <div *ngIf="isFieldInvalid('type')" class="mt-1 text-sm text-red-500">
+                            {{ getFieldError('type') }}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact Information -->
+                <div class="border-t pt-6">
+                    <h3 class="text-base font-medium text-gray-900 dark:text-white mb-4">Contact Information</h3>
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div>
+                            <label for="contactEmail" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Contact Email *
+                            </label>
+                            <input 
+                                id="contactEmail" 
+                                type="email" 
+                                formControlName="contactEmail"
+                                (input)="onFieldChange('contactEmail')"
+                                class="form-input w-full"
+                                [class.border-red-500]="isFieldInvalid('contactEmail')"
+                                placeholder="Enter contact email"
+                                maxlength="100"
+                            />
+                            <div *ngIf="isFieldInvalid('contactEmail')" class="mt-1 text-sm text-red-500">
+                                {{ getFieldError('contactEmail') }}
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500">{{ getCharacterCount('contactEmail') }}/{{ getMaxLength('contactEmail') }} characters</p>
+                        </div>
+
+                        <div>
+                            <label for="contactPhone" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Contact Phone *
+                            </label>
+                            <input 
+                                id="contactPhone" 
+                                type="tel" 
+                                formControlName="contactPhone"
+                                (input)="onFieldChange('contactPhone')"
+                                class="form-input w-full"
+                                [class.border-red-500]="isFieldInvalid('contactPhone')"
+                                placeholder="Enter contact phone number"
+                                maxlength="15"
+                            />
+                            <div *ngIf="isFieldInvalid('contactPhone')" class="mt-1 text-sm text-red-500">
+                                {{ getFieldError('contactPhone') }}
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500">{{ getCharacterCount('contactPhone') }}/{{ getMaxLength('contactPhone') }} characters</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Location Information -->
+                <div class="border-t pt-6">
+                    <h3 class="text-base font-medium text-gray-900 dark:text-white mb-4">Location Information</h3>
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+                        <div>
+                            <label for="province" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Province
+                            </label>
+                            <select 
+                                id="province" 
+                                formControlName="province"
+                                (change)="onFieldChange('province')"
+                                class="form-select w-full">
+                                <option value="">Select province</option>
+                                <option *ngFor="let province of provinces" [value]="province.value">
+                                    {{ province.label }}
+                                </option>
+                            </select>
+                            <p class="mt-1 text-xs text-gray-500">Select the province where the organization operates</p>
+                        </div>
+
+                        <div>
+                            <label for="district" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                District
+                            </label>
+                            <input 
+                                id="district" 
+                                type="text" 
+                                formControlName="district"
+                                (input)="onFieldChange('district')"
+                                class="form-input w-full"
+                                [class.border-red-500]="isFieldInvalid('district')"
+                                placeholder="Enter district"
+                                maxlength="100"
+                            />
+                            <div *ngIf="isFieldInvalid('district')" class="mt-1 text-sm text-red-500">
+                                {{ getFieldError('district') }}
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500">{{ getCharacterCount('district') }}/{{ getMaxLength('district') }} characters</p>
+                        </div>
+
+                        <div>
+                            <label for="municipality" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Municipality
+                            </label>
+                            <input 
+                                id="municipality" 
+                                type="text" 
+                                formControlName="municipality"
+                                (input)="onFieldChange('municipality')"
+                                class="form-input w-full"
+                                [class.border-red-500]="isFieldInvalid('municipality')"
+                                placeholder="Enter municipality"
+                                maxlength="100"
+                            />
+                            <div *ngIf="isFieldInvalid('municipality')" class="mt-1 text-sm text-red-500">
+                                {{ getFieldError('municipality') }}
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500">{{ getCharacterCount('municipality') }}/{{ getMaxLength('municipality') }} characters</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Registration Information -->
+                <div class="border-t pt-6">
+                    <h3 class="text-base font-medium text-gray-900 dark:text-white mb-4">Registration Information</h3>
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div>
+                            <label for="registrationNumber" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Registration Number
+                            </label>
+                            <input 
+                                id="registrationNumber" 
+                                type="text" 
+                                formControlName="registrationNumber"
+                                (input)="onFieldChange('registrationNumber')"
+                                class="form-input w-full"
+                                [class.border-red-500]="isFieldInvalid('registrationNumber')"
+                                placeholder="Enter registration number (if applicable)"
+                                maxlength="50"
+                            />
+                            <div *ngIf="isFieldInvalid('registrationNumber')" class="mt-1 text-sm text-red-500">
+                                {{ getFieldError('registrationNumber') }}
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500">
+                                NPO number, company registration, or other official registration number
+                            </p>
+                            <p class="text-xs text-gray-500">{{ getCharacterCount('registrationNumber') }}/{{ getMaxLength('registrationNumber') }} characters</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex items-center justify-end space-x-4 border-t pt-6">
+                    <button 
+                        type="button" 
+                        (click)="onCancel()"
+                        class="btn btn-outline-secondary"
+                        [disabled]="loading">
+                        Cancel
+                    </button>
+                    <button 
+                        type="submit" 
+                        class="btn btn-primary"
+                        [disabled]="organizationForm.invalid || loading">
+                        <span *ngIf="loading" class="mr-2">
+                            <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </span>
+                        {{ loading ? 'Creating...' : 'Create Organization' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Information Panel -->
+        <div class="mt-6 panel">
+            <div class="mb-4">
+                <h3 class="text-base font-medium text-gray-900 dark:text-white">Organization Types</h3>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Select the type that best describes your organization
+                </p>
+            </div>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div *ngFor="let type of organizationTypes" 
+                     class="rounded border border-gray-200 dark:border-gray-700 p-3 hover:bg-gray-50 dark:hover:bg-gray-700/50 transition-colors">
+                    <h4 class="font-medium text-sm text-gray-900 dark:text-white">{{ type.label }}</h4>
+                    <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">
+                        {{ getTypeDescription(type.value) }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Help Information -->
+        <div class="mt-6 panel">
+            <div class="mb-4">
+                <h3 class="text-base font-medium text-gray-900 dark:text-white">Important Information</h3>
+            </div>
+            <div class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Fields marked with <span class="text-red-500 font-medium">*</span> are required</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Organization name must be unique in the system</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Contact information is required for communication</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Registration number, if provided, must be unique</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Only SuperAdmin and OrganizationAdmin users can create organizations</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

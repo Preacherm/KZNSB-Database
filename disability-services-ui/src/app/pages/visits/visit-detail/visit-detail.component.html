@@ -1,0 +1,147 @@
+<div class="max-w-4xl mx-auto">
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="flex justify-center py-12">
+        <div class="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="error" class="panel p-6 text-center">
+        <p class="text-red-600 dark:text-red-400 mb-4">{{error}}</p>
+        <button (click)="goBack()" class="btn btn-outline-primary">Back to Assistance History</button>
+    </div>
+
+    <!-- Visit Detail -->
+    <div *ngIf="!isLoading && visit">
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Visit Details</h1>
+                <p class="text-sm text-gray-500 mt-1">{{visit.personName}} — {{visit.serviceTypeName || 'Service Visit'}}</p>
+            </div>
+            <div class="flex gap-2">
+                <button (click)="goBack()" class="btn btn-outline-secondary btn-sm">Back</button>
+                <button (click)="goToTimeline()" class="btn btn-outline-primary btn-sm">View Timeline</button>
+            </div>
+        </div>
+
+        <!-- Status Badge -->
+        <div class="flex gap-3 mb-6">
+            <span class="px-3 py-1 rounded-full text-sm font-medium" [ngClass]="getStatusColor(visit.status)">
+                {{visit.status}}
+            </span>
+            <span *ngIf="visit.nextAction !== 'None'"
+                  class="px-3 py-1 rounded-full text-sm font-medium" [ngClass]="getNextActionColor(visit.nextAction)">
+                {{formatNextAction(visit.nextAction)}}
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Client Info -->
+            <div class="panel p-5">
+                <h3 class="font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                    </svg>
+                    Client
+                </h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Name</span>
+                        <span class="font-medium text-gray-900 dark:text-white">{{visit.personName}}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Case</span>
+                        <span class="font-medium text-gray-900 dark:text-white">{{visit.caseNumber}}</span>
+                    </div>
+                </div>
+                <div class="flex gap-2 mt-4">
+                    <button (click)="goToClient()" class="btn btn-outline-primary btn-sm flex-1">View Client</button>
+                    <button (click)="goToCase()" class="btn btn-outline-secondary btn-sm flex-1">View Case</button>
+                </div>
+            </div>
+
+            <!-- Visit Info -->
+            <div class="panel p-5">
+                <h3 class="font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                    <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                    </svg>
+                    Visit Info
+                </h3>
+                <div class="space-y-2 text-sm">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Service Type</span>
+                        <span class="font-medium text-gray-900 dark:text-white">{{visit.serviceTypeName || 'N/A'}}</span>
+                    </div>
+                    <div *ngIf="visit.serviceName" class="flex justify-between">
+                        <span class="text-gray-500">Service</span>
+                        <span class="font-medium text-gray-900 dark:text-white">{{visit.serviceName}}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Date</span>
+                        <span class="font-medium text-gray-900 dark:text-white">{{formatDate(visit.visitDate)}}</span>
+                    </div>
+                    <div *ngIf="visit.location" class="flex justify-between">
+                        <span class="text-gray-500">Location</span>
+                        <span class="font-medium text-gray-900 dark:text-white">{{visit.location}}</span>
+                    </div>
+                    <div *ngIf="visit.completedDate" class="flex justify-between">
+                        <span class="text-gray-500">Completed</span>
+                        <span class="font-medium text-gray-900 dark:text-white">{{formatDateTime(visit.completedDate)}}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assessment Section -->
+        <div class="panel p-5 mt-6" *ngIf="visit.assessmentNotes || visit.results">
+            <h3 class="font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                Assessment
+            </h3>
+            <div class="space-y-4">
+                <div *ngIf="visit.assessmentNotes">
+                    <label class="text-sm font-medium text-gray-500">Assessment Notes</label>
+                    <p class="text-gray-900 dark:text-white mt-1 whitespace-pre-wrap">{{visit.assessmentNotes}}</p>
+                </div>
+                <div *ngIf="visit.results">
+                    <label class="text-sm font-medium text-gray-500">Results</label>
+                    <p class="text-gray-900 dark:text-white mt-1 whitespace-pre-wrap">{{visit.results}}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Next Action / Referral Section -->
+        <div class="panel p-5 mt-6" *ngIf="visit.nextAction !== 'None' || visit.referralNotes || visit.followUpDate">
+            <h3 class="font-semibold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                <svg class="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"></path>
+                </svg>
+                Next Steps
+            </h3>
+            <div class="space-y-3">
+                <div *ngIf="visit.nextAction !== 'None'" class="flex items-center gap-2">
+                    <span class="px-2 py-1 rounded-full text-xs font-medium" [ngClass]="getNextActionColor(visit.nextAction)">
+                        {{formatNextAction(visit.nextAction)}}
+                    </span>
+                </div>
+                <div *ngIf="visit.referralNotes">
+                    <label class="text-sm font-medium text-gray-500">Referral Notes</label>
+                    <p class="text-gray-900 dark:text-white mt-1">{{visit.referralNotes}}</p>
+                </div>
+                <div *ngIf="visit.followUpDate">
+                    <label class="text-sm font-medium text-gray-500">Follow-up Date</label>
+                    <p class="text-gray-900 dark:text-white mt-1">{{formatDate(visit.followUpDate)}}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Metadata -->
+        <div class="text-xs text-gray-400 mt-6 flex gap-4">
+            <span>Created: {{formatDateTime(visit.createdAt)}}</span>
+            <span>Updated: {{formatDateTime(visit.updatedAt)}}</span>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,83 @@
+<div [ngClass]="{'max-w-3xl mx-auto': !embedded}">
+    <!-- Header (only when not embedded) -->
+    <div *ngIf="!embedded" class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Client Timeline</h1>
+            <p *ngIf="personName" class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                {{personName}} — {{visits.length}} visit{{visits.length !== 1 ? 's' : ''}}
+            </p>
+        </div>
+        <div class="flex gap-2">
+            <button (click)="goBack()" class="btn btn-outline-secondary btn-sm">Back to Client</button>
+            <button (click)="newVisit()" class="btn btn-primary btn-sm">Assist Client</button>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="flex justify-center py-8">
+        <div class="animate-spin h-6 w-6 border-3 border-primary border-t-transparent rounded-full"></div>
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="error" class="panel p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800">
+        <p class="text-red-700 dark:text-red-400 text-sm">{{error}}</p>
+    </div>
+
+    <!-- Empty -->
+    <div *ngIf="!isLoading && !error && visits.length === 0" class="panel p-8 text-center">
+        <p class="text-gray-500 dark:text-gray-400 mb-3">No visits recorded for this client yet.</p>
+        <button (click)="newVisit()" class="btn btn-primary btn-sm">Record First Visit</button>
+    </div>
+
+    <!-- Timeline -->
+    <div *ngIf="!isLoading && visits.length > 0" class="relative">
+        <!-- Timeline line -->
+        <div class="absolute left-6 top-0 bottom-0 w-0.5 bg-gray-200 dark:bg-gray-700"></div>
+
+        <div *ngFor="let visit of visits; let i = index" class="relative flex gap-4 pb-6">
+            <!-- Timeline dot -->
+            <div class="relative z-10 flex-shrink-0 w-12 h-12 rounded-full flex items-center justify-center"
+                 [ngClass]="{
+                    'bg-green-100 dark:bg-green-900': visit.status === 'Completed',
+                    'bg-yellow-100 dark:bg-yellow-900': visit.status === 'InProgress',
+                    'bg-blue-100 dark:bg-blue-900': visit.status === 'Scheduled',
+                    'bg-gray-100 dark:bg-gray-800': visit.status === 'Cancelled'
+                 }">
+                <svg *ngIf="visit.status === 'Completed'" class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+                <svg *ngIf="visit.status === 'InProgress'" class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <svg *ngIf="visit.status === 'Scheduled'" class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <svg *ngIf="visit.status === 'Cancelled'" class="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </div>
+
+            <!-- Visit Card -->
+            <div class="flex-1 panel p-4 cursor-pointer hover:shadow-md transition-shadow"
+                 (click)="viewVisit(visit.id)">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <div class="font-semibold text-gray-900 dark:text-white">
+                            {{visit.serviceTypeName || 'Service Visit'}}
+                        </div>
+                        <div class="text-sm text-gray-500 mt-1">
+                            {{formatDate(visit.visitDate)}}
+                            <span *ngIf="visit.location"> — {{visit.location}}</span>
+                        </div>
+                    </div>
+                    <span class="px-2 py-1 rounded-full text-xs font-medium" [ngClass]="getStatusColor(visit.status)">
+                        {{visit.status}}
+                    </span>
+                </div>
+                <div *ngIf="visit.nextAction !== 'None'" class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                    Next: {{formatNextAction(visit.nextAction)}}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,353 @@
+<div class="case-list-container">
+    <!-- Header Section -->
+    <div class="list-header">
+      <div class="header-content">
+        <h1>Cases Management</h1>
+        <p class="subtitle">Manage and track all client cases</p>
+      </div>
+      <button 
+        class="btn btn-primary" 
+        (click)="createNewCase()"
+        [disabled]="!canCreateCase()"
+        [attr.aria-label]="'Create new case'">
+        <i class="icon-plus"></i> New Case
+      </button>
+    </div>
+  
+    <!-- Error Message -->
+    <div class="alert alert-danger" *ngIf="hasError()" role="alert">
+      {{ error }}
+    </div>
+  
+    <!-- Search and Filter Section -->
+    <div class="search-filter-section">
+      <div class="search-box">
+        <i class="icon-search"></i>
+        <input 
+          type="text" 
+          placeholder="Search by case number, title, or person name..."
+          [(ngModel)]="searchTerm"
+          (ngModelChange)="onSearchChange($event)"
+          [attr.aria-label]="'Search cases'">
+      </div>
+  
+      <div class="filter-group">
+        <div class="filter-item">
+          <label for="statusFilter">Status:</label>
+          <select 
+            id="statusFilter"
+            [(ngModel)]="selectedStatus"
+            (change)="onFilterChange()">
+            <option value="">All Statuses</option>
+            <option value="Open">Open</option>
+            <option value="InProgress">In Progress</option>
+            <option value="OnHold">On Hold</option>
+            <option value="Closed">Closed</option>
+            <option value="Transferred">Transferred</option>
+          </select>
+        </div>
+  
+        <div class="filter-item">
+          <label for="priorityFilter">Priority:</label>
+          <select 
+            id="priorityFilter"
+            [(ngModel)]="selectedPriority"
+            (change)="onFilterChange()">
+            <option value="">All Priorities</option>
+            <option value="Low">Low</option>
+            <option value="Medium">Medium</option>
+            <option value="High">High</option>
+            <option value="Urgent">Urgent</option>
+          </select>
+        </div>
+  
+        <button 
+          class="btn btn-secondary btn-sm" 
+          (click)="clearFilters()"
+          *ngIf="hasActiveFilters()">
+          Clear Filters
+        </button>
+      </div>
+    </div>
+  
+    <!-- View Toggle -->
+    <div class="view-toggle">
+      <button 
+        class="toggle-btn" 
+        [class.active]="viewMode === 'table'"
+        (click)="setViewMode('table')"
+        [attr.aria-label]="'Table view'">
+        <i class="icon-table"></i> Table
+      </button>
+      <button 
+        class="toggle-btn" 
+        [class.active]="viewMode === 'grid'"
+        (click)="setViewMode('grid')"
+        [attr.aria-label]="'Grid view'">
+        <i class="icon-grid"></i> Grid
+      </button>
+    </div>
+  
+    <!-- Loading State -->
+    <div class="loading-state" *ngIf="isLoading()">
+      <div class="spinner"></div>
+      <p>Loading cases...</p>
+    </div>
+  
+    <!-- Table View -->
+    <div class="table-view" *ngIf="!isLoading() && viewMode === 'table'">
+      <div class="table-responsive">
+        <table class="cases-table" role="grid">
+          <thead>
+            <tr>
+              <th (click)="sortBy('caseNumber')" class="sortable">
+                Case #
+                <span class="sort-indicator" *ngIf="sortColumn === 'caseNumber'">
+                  {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                </span>
+              </th>
+              <th (click)="sortBy('personFullName')" class="sortable">
+                Person Name
+                <span class="sort-indicator" *ngIf="sortColumn === 'personFullName'">
+                  {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                </span>
+              </th>
+              <th (click)="sortBy('title')" class="sortable">
+                Case Title
+                <span class="sort-indicator" *ngIf="sortColumn === 'title'">
+                  {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                </span>
+              </th>
+              <th (click)="sortBy('status')" class="sortable">
+                Status
+                <span class="sort-indicator" *ngIf="sortColumn === 'status'">
+                  {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                </span>
+              </th>
+              <th (click)="sortBy('priority')" class="sortable">
+                Priority
+                <span class="sort-indicator" *ngIf="sortColumn === 'priority'">
+                  {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                </span>
+              </th>
+              <th>Primary Staff Member</th>
+              <th (click)="sortBy('openedDate')" class="sortable">
+                Opened Date
+                <span class="sort-indicator" *ngIf="sortColumn === 'openedDate'">
+                  {{ sortDirection === 'asc' ? '▲' : '▼' }}
+                </span>
+              </th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              *ngFor="let caseItem of cases"
+              class="case-row clickable-row"
+              [class.closed]="caseItem.status === CaseStatus.Closed"
+              tabindex="0"
+              (click)="viewCase(caseItem.id)"
+              (keydown.enter)="viewCase(caseItem.id)"
+              (keydown.space)="viewCase(caseItem.id)">
+              <td class="case-number">{{ caseItem.caseNumber }}</td>
+              <td class="person-name">{{ caseItem.personFullName }}</td>
+              <td class="case-title">{{ caseItem.title }}</td>
+              <td class="status-cell">
+                <span class="status-badge" [ngClass]="caseService.getCaseStatusColor(caseItem.status)">
+                  {{ caseItem.status }}
+                </span>
+              </td>
+              <td class="priority-cell">
+                <span class="priority-badge" [ngClass]="caseService.getPriorityColor(caseItem.priority)">
+                  {{ caseItem.priority }}
+                </span>
+              </td>
+              <td class="worker-name">{{ caseItem.primaryWorkerName || 'Unassigned' }}</td>
+              <td class="opened-date">{{ formatDate(caseItem.openedDate) }}</td>
+              <td class="actions-cell">
+                <div class="action-buttons">
+                  <button 
+                    class="row-action view-action"
+                    type="button"
+                    (click)="$event.stopPropagation(); viewCase(caseItem.id)"
+                    title="View case"
+                    [attr.aria-label]="'View case ' + caseItem.caseNumber">
+                    View
+                  </button>
+                  <button 
+                    class="row-action"
+                    type="button"
+                    (click)="$event.stopPropagation(); editCase(caseItem.id)"
+                    title="Edit case"
+                    [attr.aria-label]="'Edit case ' + caseItem.caseNumber"
+                    [disabled]="caseItem.status === CaseStatus.Closed || !canEditCase()"
+                    *ngIf="canEditCase()">
+                    Edit
+                  </button>
+                  <button 
+                    class="row-action danger"
+                    type="button"
+                    (click)="$event.stopPropagation(); deleteCase(caseItem.id)"
+                    title="Delete case"
+                    [attr.aria-label]="'Delete case ' + caseItem.caseNumber"
+                    *ngIf="canDeleteCase()">
+                    Delete
+                  </button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+  
+      <!-- Empty State -->
+      <div class="empty-state" *ngIf="cases.length === 0 && !isLoading()">
+        <i class="icon-inbox-empty"></i>
+        <h3>No cases found</h3>
+        <p>{{ getEmptyMessage() }}</p>
+        <button 
+          class="btn btn-primary" 
+          (click)="createNewCase()"
+          *ngIf="canCreateCase()">
+          Create New Case
+        </button>
+      </div>
+    </div>
+  
+    <!-- Grid View -->
+    <div class="grid-view" *ngIf="!isLoading() && viewMode === 'grid'">
+      <div class="cases-grid">
+        <div class="case-card" *ngFor="let caseItem of cases">
+          <div class="card-header">
+            <div class="card-title">
+              <h3>{{ caseItem.caseNumber }}</h3>
+              <span class="status-badge" [ngClass]="caseService.getCaseStatusColor(caseItem.status)">
+                {{ caseItem.status }}
+              </span>
+            </div>
+            <span class="priority-badge" [ngClass]="caseService.getPriorityColor(caseItem.priority)">
+              {{ caseItem.priority }}
+            </span>
+          </div>
+  
+          <div class="card-body">
+            <div class="case-info">
+              <p class="case-title">{{ caseItem.title }}</p>
+              <p class="person-name">{{ caseItem.personFullName }}</p>
+              
+              <div class="case-meta">
+                <div class="meta-item">
+                  <span class="label">Worker:</span>
+                  <span class="value">{{ caseItem.primaryWorkerName || 'Unassigned' }}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="label">Opened:</span>
+                  <span class="value">{{ formatDate(caseItem.openedDate) }}</span>
+                </div>
+                <div class="meta-item" *ngIf="caseItem.closedDate">
+                  <span class="label">Closed:</span>
+                  <span class="value">{{ formatDate(caseItem.closedDate) }}</span>
+                </div>
+              </div>
+  
+              <div class="case-stats">
+                <div class="stat">
+                  <span class="stat-value">{{ caseItem.serviceReferralsCount }}</span>
+                  <span class="stat-label">Referrals</span>
+                </div>
+                <div class="stat">
+                  <span class="stat-value">{{ caseItem.activeCasesNotesCount }}</span>
+                  <span class="stat-label">Notes</span>
+                </div>
+                <div class="stat">
+                  <span class="stat-value">{{ caseItem.documentsCount }}</span>
+                  <span class="stat-label">Documents</span>
+                </div>
+              </div>
+            </div>
+          </div>
+  
+          <div class="card-footer">
+            <button 
+              class="btn btn-sm btn-primary" 
+              (click)="viewCase(caseItem.id)">
+              View Details
+            </button>
+            <button 
+              class="btn btn-sm btn-secondary" 
+              (click)="editCase(caseItem.id)"
+              [disabled]="caseItem.status === CaseStatus.Closed || !canEditCase()"
+              *ngIf="canEditCase()">
+              Edit
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+    <!-- Pagination -->
+    <div class="pagination-section" *ngIf="!isLoading() && totalPages > 1">
+      <div class="pagination-info">
+        Showing {{ (currentPage - 1) * pageSize + 1 }} to {{ Math.min(currentPage * pageSize, totalCount) }} of {{ totalCount }} cases
+      </div>
+      <div class="pagination-controls">
+        <button 
+          class="btn btn-sm" 
+          (click)="previousPage()"
+          [disabled]="currentPage === 1">
+          Previous
+        </button>
+        
+        <div class="page-numbers">
+          <ng-container *ngFor="let page of getPageNumbers()">
+            <button
+              *ngIf="page !== '...'"
+              class="btn btn-sm page-btn"
+              [class.active]="page === currentPage"
+              (click)="goToPage($any(page))">
+              {{ page }}
+            </button>
+            <span *ngIf="page === '...'" class="ellipsis">...</span>
+          </ng-container>
+        </div>
+  
+        <button 
+          class="btn btn-sm" 
+          (click)="nextPage()"
+          [disabled]="currentPage === totalPages">
+          Next
+        </button>
+      </div>
+    </div>
+  
+    <!-- Export Options -->
+    <div class="export-section" *ngIf="cases.length > 0">
+      <button class="btn btn-secondary btn-sm" (click)="exportCases()">
+        <i class="icon-download"></i> Export CSV
+      </button>
+      <button class="btn btn-secondary btn-sm" (click)="printCases()">
+        <i class="icon-print"></i> Print
+      </button>
+    </div>
+
+    <div class="modal-overlay" *ngIf="showDeleteCaseModal" (click)="cancelDeleteCase()">
+      <div class="delete-modal" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h2>Delete Case</h2>
+          <button class="modal-close" type="button" (click)="cancelDeleteCase()" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <p>
+            Are you sure you want to delete
+            <strong>{{ casePendingDelete?.caseNumber }}</strong>?
+          </p>
+          <p class="modal-help">{{ casePendingDelete?.title }}</p>
+          <p class="modal-warning">This action cannot be undone.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" type="button" (click)="cancelDeleteCase()">Cancel</button>
+          <button class="btn btn-danger" type="button" (click)="confirmDeleteCase()">Delete Case</button>
+        </div>
+      </div>
+    </div>
+  </div>

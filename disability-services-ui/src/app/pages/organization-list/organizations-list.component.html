@@ -1,0 +1,366 @@
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a href="javascript:;" class="text-primary hover:underline">Management</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Organizations</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <!-- Header -->
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Organizations</h1>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Manage organizations in the KZN SB Database
+                </p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <!-- View Toggle -->
+                <button 
+                    (click)="toggleViewMode()"
+                    class="btn btn-outline-secondary"
+                    [title]="viewMode === 'grid' ? 'Switch to List View' : 'Switch to Grid View'">
+                    <span *ngIf="viewMode === 'grid'">📋</span>
+                    <span *ngIf="viewMode === 'list'">⊞</span>
+                </button>
+                
+                <!-- Create Button -->
+                <button 
+                    *ngIf="canCreateOrganization()" 
+                    (click)="onCreateOrganization()"
+                    class="btn btn-primary">
+                    ➕ Create Organization
+                </button>
+            </div>
+        </div>
+
+        <!-- Search and Filters -->
+        <div class="mb-6 panel">
+            <form [formGroup]="searchForm" class="space-y-4">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+                    <!-- Search Term -->
+                    <div>
+                        <label for="searchTerm" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Search
+                        </label>
+                        <input 
+                            id="searchTerm" 
+                            type="text" 
+                            formControlName="searchTerm"
+                            class="form-input w-full"
+                            placeholder="Search organizations..."
+                        />
+                    </div>
+
+                    <!-- Organization Type -->
+                    <div>
+                        <label for="type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Type
+                        </label>
+                        <select 
+                            id="type" 
+                            formControlName="type"
+                            class="form-select w-full">
+                            <option value="">All Types</option>
+                            <option *ngFor="let type of organizationTypes" [value]="type.value">
+                                {{ type.label }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Province -->
+                    <div>
+                        <label for="province" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Province
+                        </label>
+                        <select 
+                            id="province" 
+                            formControlName="province"
+                            class="form-select w-full">
+                            <option value="">All Provinces</option>
+                            <option *ngFor="let province of provinces" [value]="province.value">
+                                {{ province.label }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Active Status -->
+                    <div>
+                        <label for="isActive" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Status
+                        </label>
+                        <select 
+                            id="isActive" 
+                            formControlName="isActive"
+                            class="form-select w-full">
+                            <option value="">All Status</option>
+                            <option value="true">Active</option>
+                            <option value="false">Inactive</option>
+                        </select>
+                    </div>
+
+                    <!-- Clear Filters -->
+                    <div class="flex items-end">
+                        <button 
+                            type="button" 
+                            (click)="clearFilters()"
+                            class="btn btn-outline-secondary w-full">
+                            Clear Filters
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Summary -->
+        <div class="mb-4 flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+            <span>
+                Showing {{ paginatedOrganizations.length }} of {{ totalItems }} organizations
+            </span>
+            <span>
+                Page {{ currentPage }} of {{ totalPages }}
+            </span>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="error" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <div class="flex">
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">Error</h3>
+                    <p class="mt-1 text-sm">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="loading" class="flex items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+
+        <!-- Organizations Grid View -->
+        <div *ngIf="!loading && viewMode === 'grid'" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div *ngFor="let organization of paginatedOrganizations"
+                 class="panel cursor-pointer transition-all duration-200 hover:shadow-lg"
+                 (click)="onViewOrganization(organization)">
+                <div class="p-5">
+                    <!-- Organization Header -->
+                    <div class="mb-4">
+                        <!-- Avatar and Status Row -->
+                        <div class="flex items-start justify-between mb-3">
+                            <div class="h-14 w-14 rounded-full flex items-center justify-center text-white text-xl font-bold flex-shrink-0"
+                                 [class]="getOrganizationColorClass(organization.type)">
+                                {{ getOrganizationInitial(organization.name) }}
+                            </div>
+
+                            <!-- Status Badge -->
+                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                  [class]="organization.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'">
+                                {{ organization.isActive ? 'Active' : 'Inactive' }}
+                            </span>
+                        </div>
+
+                        <!-- Organization Name and Type -->
+                        <div>
+                            <h3 class="text-base font-semibold text-gray-900 dark:text-white leading-tight mb-1"
+                                [title]="organization.name">
+                                {{ organization.name }}
+                            </h3>
+                            <p class="text-sm text-gray-500">
+                                {{ getOrganizationTypeLabel(organization.type) }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Organization Details -->
+                    <div class="space-y-2.5 text-sm text-gray-600 dark:text-gray-400 mb-5">
+                        <div *ngIf="organization.province" class="flex items-center">
+                            <span class="mr-2 text-base">📍</span>
+                            <span class="truncate">{{ getProvinceLabel(organization.province) }}</span>
+                        </div>
+                        <div *ngIf="organization.district" class="flex items-center">
+                            <span class="mr-2 text-base">🌍</span>
+                            <span class="truncate">{{ organization.district }}</span>
+                        </div>
+                        <div *ngIf="organization.registrationNumber" class="flex items-center">
+                            <span class="mr-2 text-base">📄</span>
+                            <span class="truncate">{{ organization.registrationNumber }}</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="mr-2 text-base">📅</span>
+                            <span>Created {{ formatDate(organization.createdAt) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Statistics -->
+                    <div class="mb-5 grid grid-cols-2 gap-3 text-center">
+                        <div class="rounded-lg bg-gray-50 dark:bg-gray-800 p-3">
+                            <div class="text-2xl font-bold text-primary">{{ organization.users.length }}</div>
+                            <div class="text-xs text-gray-500 mt-1">Users</div>
+                        </div>
+                        <div class="rounded-lg bg-gray-50 dark:bg-gray-800 p-3">
+                            <div class="text-2xl font-bold text-info">{{ organization.services.length }}</div>
+                            <div class="text-xs text-gray-500 mt-1">Services</div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex items-center justify-between pt-3 border-t border-gray-200 dark:border-gray-700">
+                        <button
+                            (click)="onViewOrganization(organization)"
+                            class="btn btn-outline-primary btn-sm flex-1 mr-2">
+                            View Details
+                        </button>
+
+                        <div class="flex items-center space-x-2">
+                            <button
+                                *ngIf="canEditOrganization()"
+                                (click)="onEditOrganization(organization, $event)"
+                                class="btn btn-outline-secondary btn-sm w-10 h-10 p-0 flex items-center justify-center"
+                                title="Edit Organization">
+                                ✏️
+                            </button>
+                            <button
+                                *ngIf="canDeactivateOrganization() && organization.isActive"
+                                (click)="onDeactivateOrganization(organization, $event)"
+                                class="btn btn-outline-danger btn-sm w-10 h-10 p-0 flex items-center justify-center"
+                                title="Deactivate Organization">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Organizations List View -->
+        <div *ngIf="!loading && viewMode === 'list'" class="panel">
+            <div class="table-responsive">
+                <table class="table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Organization</th>
+                            <th>Type</th>
+                            <th>Location</th>
+                            <th>Registration</th>
+                            <th>Status</th>
+                            <th>Users</th>
+                            <th>Services</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let organization of paginatedOrganizations" 
+                            class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800"
+                            (click)="onViewOrganization(organization)">
+                            <td>
+                                <div class="flex items-center space-x-3">
+                                    <div class="h-8 w-8 rounded-full flex items-center justify-center text-white text-sm font-bold"
+                                         [class]="getOrganizationColorClass(organization.type)">
+                                        {{ getOrganizationInitial(organization.name) }}
+                                    </div>
+                                    <div>
+                                        <div class="font-semibold">{{ organization.name }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ getOrganizationTypeLabel(organization.type) }}</td>
+                            <td>
+                                <div>
+                                    <div *ngIf="organization.province">{{ getProvinceLabel(organization.province) }}</div>
+                                    <div *ngIf="organization.district" class="text-sm text-gray-500">{{ organization.district }}</div>
+                                </div>
+                            </td>
+                            <td>{{ organization.registrationNumber || '-' }}</td>
+                            <td>
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                      [class]="organization.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'">
+                                    {{ organization.isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-primary">{{ organization.users.length }}</span>
+                            </td>
+                            <td>
+                                <span class="badge bg-info">{{ organization.services.length }}</span>
+                            </td>
+                            <td>{{ formatDate(organization.createdAt) }}</td>
+                            <td>
+                                <div class="flex items-center space-x-2">
+                                    <button 
+                                        *ngIf="canEditOrganization()"
+                                        (click)="onEditOrganization(organization, $event)"
+                                        class="btn btn-outline-secondary btn-sm"
+                                        title="Edit Organization">
+                                        ✏️
+                                    </button>
+                                    <button 
+                                        *ngIf="canDeactivateOrganization() && organization.isActive"
+                                        (click)="onDeactivateOrganization(organization, $event)"
+                                        class="btn btn-outline-danger btn-sm"
+                                        title="Deactivate Organization">
+                                        🗑️
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!loading && filteredOrganizations.length === 0" class="text-center py-12">
+            <div class="text-gray-400 text-6xl mb-4">🏢</div>
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">No organizations found</h3>
+            <p class="text-gray-500 mb-4">
+                <span *ngIf="organizations.length === 0">Get started by creating your first organization.</span>
+                <span *ngIf="organizations.length > 0">Try adjusting your search criteria.</span>
+            </p>
+            <button 
+                *ngIf="canCreateOrganization() && organizations.length === 0" 
+                (click)="onCreateOrganization()"
+                class="btn btn-primary">
+                Create Organization
+            </button>
+        </div>
+
+        <!-- Pagination -->
+        <div *ngIf="!loading && totalPages > 1" class="mt-6 flex items-center justify-between">
+            <div class="text-sm text-gray-700 dark:text-gray-300">
+                Showing {{ ((currentPage - 1) * itemsPerPage) + 1 }} to {{ Math.min(currentPage * itemsPerPage, totalItems) }} of {{ totalItems }} results
+            </div>
+            
+            <nav class="flex items-center space-x-2">
+                <button 
+                    (click)="onPageChange(currentPage - 1)"
+                    [disabled]="currentPage === 1"
+                    class="btn btn-outline-secondary btn-sm"
+                    [class.opacity-50]="currentPage === 1">
+                    Previous
+                </button>
+                
+                <div class="flex items-center space-x-1">
+                    <button 
+                        *ngFor="let page of [].constructor(totalPages); let i = index"
+                        (click)="onPageChange(i + 1)"
+                        class="btn btn-sm"
+                        [class]="currentPage === i + 1 ? 'btn-primary' : 'btn-outline-secondary'">
+                        {{ i + 1 }}
+                    </button>
+                </div>
+                
+                <button 
+                    (click)="onPageChange(currentPage + 1)"
+                    [disabled]="currentPage === totalPages"
+                    class="btn btn-outline-secondary btn-sm"
+                    [class.opacity-50]="currentPage === totalPages">
+                    Next
+                </button>
+            </nav>
+        </div>
+    </div>
+</div>

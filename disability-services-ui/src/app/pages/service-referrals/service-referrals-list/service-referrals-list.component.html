@@ -1,0 +1,390 @@
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a href="javascript:;" class="text-primary hover:underline">Management</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Service Referrals</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <!-- Header -->
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Service Referrals</h1>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Manage external transfers and service referrals
+                </p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <!-- View Toggle -->
+                <button
+                    (click)="toggleViewMode()"
+                    class="btn btn-outline-secondary"
+                    [title]="viewMode === 'grid' ? 'Switch to List View' : 'Switch to Grid View'">
+                    <span *ngIf="viewMode === 'grid'">&#x1F4CB;</span>
+                    <span *ngIf="viewMode === 'list'">&#x229E;</span>
+                </button>
+
+                <!-- Create Button -->
+                <button
+                    *ngIf="canCreateReferral()"
+                    (click)="onCreateReferral()"
+                    class="btn btn-primary">
+                    &#x2795; Create External Transfer
+                </button>
+            </div>
+        </div>
+
+        <!-- Search and Filters -->
+        <div class="mb-6 panel">
+            <form [formGroup]="searchForm" class="space-y-4">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-5">
+                    <!-- Search Term -->
+                    <div>
+                        <label for="searchTerm" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Search
+                        </label>
+                        <input
+                            id="searchTerm"
+                            type="text"
+                            formControlName="searchTerm"
+                            class="form-input w-full"
+                            placeholder="Search referrals..."
+                        />
+                    </div>
+
+                    <!-- Status -->
+                    <div>
+                        <label for="status" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Status
+                        </label>
+                        <select
+                            id="status"
+                            formControlName="status"
+                            class="form-select w-full">
+                            <option value="">All Statuses</option>
+                            <option *ngFor="let status of statuses" [value]="status.value">
+                                {{ status.label }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Priority -->
+                    <div>
+                        <label for="priority" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Priority
+                        </label>
+                        <select
+                            id="priority"
+                            formControlName="priority"
+                            class="form-select w-full">
+                            <option value="">All Priorities</option>
+                            <option *ngFor="let priority of priorities" [value]="priority.value">
+                                {{ priority.label }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Urgency -->
+                    <div>
+                        <label for="urgency" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                            Urgency
+                        </label>
+                        <select
+                            id="urgency"
+                            formControlName="urgency"
+                            class="form-select w-full">
+                            <option value="">All Urgency Levels</option>
+                            <option *ngFor="let urgency of urgencies" [value]="urgency.value">
+                                {{ urgency.label }}
+                            </option>
+                        </select>
+                    </div>
+
+                    <!-- Clear Filters -->
+                    <div class="flex items-end">
+                        <button
+                            type="button"
+                            (click)="clearFilters()"
+                            class="btn btn-outline-secondary w-full">
+                            Clear Filters
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Overdue Filter -->
+                <div class="flex items-center">
+                    <input
+                        id="overdueOnly"
+                        type="checkbox"
+                        formControlName="overdueOnly"
+                        class="form-checkbox"
+                    />
+                    <label for="overdueOnly" class="ml-2 text-sm text-gray-700 dark:text-gray-300">
+                        Show overdue referrals only
+                    </label>
+                </div>
+            </form>
+        </div>
+
+        <!-- Results Summary -->
+        <div class="mb-4 flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+            <span>
+                Showing {{ paginatedReferrals.length }} of {{ totalItems }} referrals
+            </span>
+            <span>
+                Page {{ currentPage }} of {{ totalPages }}
+            </span>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="error" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <div class="flex">
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">Error</h3>
+                    <p class="mt-1 text-sm">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="loading" class="flex items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+
+        <!-- Referrals Grid View -->
+        <div *ngIf="!loading && viewMode === 'grid'" class="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <div *ngFor="let referral of paginatedReferrals"
+                 class="panel cursor-pointer transition-all duration-200 hover:shadow-lg"
+                 [class.border-l-4]="isOverdue(referral)"
+                 [class.border-red-500]="isOverdue(referral)"
+                 (click)="onViewReferral(referral)">
+                <div class="p-5">
+                    <!-- Referral Header -->
+                    <div class="mb-4">
+                        <!-- Status and Priority Row -->
+                        <div class="flex items-start justify-between mb-3">
+                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                  [class]="getStatusColorClass(referral.status)">
+                                {{ getStatusLabel(referral.status) }}
+                            </span>
+                            <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                  [class]="getPriorityColorClass(referral.priority)">
+                                {{ getPriorityLabel(referral.priority) }}
+                            </span>
+                        </div>
+
+                        <!-- Person and Case Info -->
+                        <div class="mb-2">
+                            <h3 class="text-base font-semibold text-gray-900 dark:text-white leading-tight mb-1">
+                                {{ referral.personName || 'Unknown Person' }}
+                            </h3>
+                            <p class="text-sm text-gray-500">
+                                Case: {{ referral.caseNumber || 'N/A' }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Referral Details -->
+                    <div class="space-y-2.5 text-sm text-gray-600 dark:text-gray-400 mb-5">
+                        <div *ngIf="referral.serviceName" class="flex items-center">
+                            <span class="mr-2 text-base">&#x1F4CB;</span>
+                            <span class="truncate font-medium">{{ referral.serviceName }}</span>
+                        </div>
+                        <div *ngIf="referral.receivingOrganizationName" class="flex items-center">
+                            <span class="mr-2 text-base">&#x1F3E2;</span>
+                            <span class="truncate">{{ referral.receivingOrganizationName }}</span>
+                        </div>
+                        <div class="flex items-center">
+                            <span class="mr-2 text-base">&#x1F4C5;</span>
+                            <span>Referred: {{ formatDate(referral.referredDate) }}</span>
+                        </div>
+                        <div *ngIf="referral.expectedStartDate" class="flex items-center">
+                            <span class="mr-2 text-base">&#x23F0;</span>
+                            <span>Expected: {{ formatDate(referral.expectedStartDate) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Urgency and Follow-up Indicators -->
+                    <div class="mb-5 flex flex-wrap gap-2">
+                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
+                            {{ getUrgencyLabel(referral.urgency) }}
+                        </span>
+                        <span *ngIf="isOverdue(referral)" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400">
+                            &#x26A0;&#xFE0F; Overdue
+                        </span>
+                        <span *ngIf="needsFollowUp(referral)" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-400">
+                            &#x1F4CD; Follow-up Soon
+                        </span>
+                        <span *ngIf="!referral.consentObtained" class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900/20 dark:text-orange-400">
+                            &#x26A0;&#xFE0F; No Consent
+                        </span>
+                    </div>
+
+                    <!-- Days Since Referral -->
+                    <div class="mb-3 text-center text-sm text-gray-500">
+                        {{ getDaysSince(referral.referredDate) }} days since referral
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex items-center justify-between pt-3 border-t border-gray-200 dark:border-gray-700">
+                        <button
+                            (click)="onViewReferral(referral)"
+                            class="btn btn-outline-primary btn-sm flex-1 mr-2">
+                            View Details
+                        </button>
+
+                        <div class="flex items-center space-x-2">
+                            <button
+                                *ngIf="canEditReferral()"
+                                (click)="onEditReferral(referral, $event)"
+                                class="btn btn-outline-secondary btn-sm w-10 h-10 p-0 flex items-center justify-center"
+                                title="Edit Referral">
+                                &#x270F;&#xFE0F;
+                            </button>
+                            <button
+                                *ngIf="canCancelReferral() && referral.status !== 'Cancelled' && referral.status !== 'Completed'"
+                                (click)="onCancelReferral(referral, $event)"
+                                class="btn btn-outline-danger btn-sm w-10 h-10 p-0 flex items-center justify-center"
+                                title="Cancel Referral">
+                                &#x274C;
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Referrals List View -->
+        <div *ngIf="!loading && viewMode === 'list'" class="panel">
+            <div class="table-responsive">
+                <table class="table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Person / Case</th>
+                            <th>Service</th>
+                            <th>Status</th>
+                            <th>Priority</th>
+                            <th>Urgency</th>
+                            <th>Referred Date</th>
+                            <th>Expected Start</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let referral of paginatedReferrals"
+                            [ngClass]="{
+                                'cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800': true,
+                                'bg-red-50 dark:bg-red-900/10': isOverdue(referral)
+                            }"
+                            (click)="onViewReferral(referral)">
+                            <td>
+                                <div>
+                                    <div class="font-semibold">{{ referral.personName || 'Unknown' }}</div>
+                                    <div class="text-sm text-gray-500">{{ referral.caseNumber || 'N/A' }}</div>
+                                </div>
+                            </td>
+                            <td>
+                                <div>
+                                    <div class="font-medium">{{ referral.serviceName || '-' }}</div>
+                                    <div class="text-sm text-gray-500">{{ referral.receivingOrganizationName }}</div>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                      [class]="getStatusColorClass(referral.status)">
+                                    {{ getStatusLabel(referral.status) }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                      [class]="getPriorityColorClass(referral.priority)">
+                                    {{ getPriorityLabel(referral.priority) }}
+                                </span>
+                            </td>
+                            <td>{{ getUrgencyLabel(referral.urgency) }}</td>
+                            <td>{{ formatDate(referral.referredDate) }}</td>
+                            <td>
+                                <div>
+                                    <div>{{ referral.expectedStartDate ? formatDate(referral.expectedStartDate) : '-' }}</div>
+                                    <div *ngIf="isOverdue(referral)" class="text-xs text-red-500">Overdue</div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="flex items-center space-x-2">
+                                    <button
+                                        *ngIf="canEditReferral()"
+                                        (click)="onEditReferral(referral, $event)"
+                                        class="btn btn-outline-secondary btn-sm"
+                                        title="Edit Referral">
+                                        &#x270F;&#xFE0F;
+                                    </button>
+                                    <button
+                                        *ngIf="canCancelReferral() && referral.status !== 'Cancelled' && referral.status !== 'Completed'"
+                                        (click)="onCancelReferral(referral, $event)"
+                                        class="btn btn-outline-danger btn-sm"
+                                        title="Cancel Referral">
+                                        &#x274C;
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!loading && filteredReferrals.length === 0" class="text-center py-12">
+            <div class="text-gray-400 text-6xl mb-4">&#x1F4CB;</div>
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">No referrals found</h3>
+            <p class="text-gray-500 mb-4">
+                <span *ngIf="referrals.length === 0">Get started by creating your first service referral.</span>
+                <span *ngIf="referrals.length > 0">Try adjusting your search criteria.</span>
+            </p>
+            <button
+                *ngIf="canCreateReferral() && referrals.length === 0"
+                (click)="onCreateReferral()"
+                class="btn btn-primary">
+                Create Referral
+            </button>
+        </div>
+
+        <!-- Pagination -->
+        <div *ngIf="!loading && totalPages > 1" class="mt-6 flex items-center justify-between">
+            <div class="text-sm text-gray-700 dark:text-gray-300">
+                Showing {{ ((currentPage - 1) * itemsPerPage) + 1 }} to {{ Math.min(currentPage * itemsPerPage, totalItems) }} of {{ totalItems }} results
+            </div>
+
+            <nav class="flex items-center space-x-2">
+                <button
+                    (click)="onPageChange(currentPage - 1)"
+                    [disabled]="currentPage === 1"
+                    class="btn btn-outline-secondary btn-sm"
+                    [class.opacity-50]="currentPage === 1">
+                    Previous
+                </button>
+
+                <div class="flex items-center space-x-1">
+                    <button
+                        *ngFor="let page of [].constructor(totalPages); let i = index"
+                        (click)="onPageChange(i + 1)"
+                        class="btn btn-sm"
+                        [class]="currentPage === i + 1 ? 'btn-primary' : 'btn-outline-secondary'">
+                        {{ i + 1 }}
+                    </button>
+                </div>
+
+                <button
+                    (click)="onPageChange(currentPage + 1)"
+                    [disabled]="currentPage === totalPages"
+                    class="btn btn-outline-secondary btn-sm"
+                    [class.opacity-50]="currentPage === totalPages">
+                    Next
+                </button>
+            </nav>
+        </div>
+    </div>
+</div>

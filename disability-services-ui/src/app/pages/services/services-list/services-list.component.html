@@ -1,0 +1,372 @@
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a href="javascript:;" class="text-primary hover:underline">Management</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Services</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <div class="mb-6 overflow-hidden rounded-md bg-gradient-to-r from-[#c9362b] to-[#f07816] p-5 text-white shadow-sm">
+            <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                    <p class="text-sm font-semibold uppercase tracking-wide text-white/80">Service Directory</p>
+                    <h1 class="mt-1 text-2xl font-bold">Disability Services</h1>
+                    <p class="mt-1 max-w-3xl text-sm text-white/90">
+                        Manage services available for client referrals, capacity planning, and reporting.
+                    </p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <button
+                        type="button"
+                        (click)="toggleViewMode()"
+                        class="rounded-md border border-white/40 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/10"
+                        [title]="viewMode === 'grid' ? 'Switch to List View' : 'Switch to Grid View'">
+                        {{ viewMode === 'grid' ? 'List View' : 'Grid View' }}
+                    </button>
+
+                    <button
+                        *ngIf="canCreateService()"
+                        type="button"
+                        (click)="onCreateService()"
+                        class="rounded-md bg-white px-4 py-2 text-sm font-semibold text-[#c9362b] shadow-sm transition hover:bg-white/90">
+                        Add Service
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+            <div class="panel border-l-4 border-green-500 p-4">
+                <div class="text-xs font-semibold uppercase text-gray-500">Active Services</div>
+                <div class="mt-3 text-3xl font-bold text-gray-900 dark:text-white">{{ activeServicesCount }}</div>
+                <div class="mt-1 text-xs text-gray-500">Available for client support</div>
+            </div>
+            <div class="panel border-l-4 border-gray-400 p-4">
+                <div class="text-xs font-semibold uppercase text-gray-500">Inactive</div>
+                <div class="mt-3 text-3xl font-bold text-gray-900 dark:text-white">{{ inactiveServicesCount }}</div>
+                <div class="mt-1 text-xs text-gray-500">Hidden from active use</div>
+            </div>
+            <div class="panel border-l-4 border-blue-500 p-4">
+                <div class="text-xs font-semibold uppercase text-gray-500">With Capacity</div>
+                <div class="mt-3 text-3xl font-bold text-gray-900 dark:text-white">{{ servicesWithCapacityCount }}</div>
+                <div class="mt-1 text-xs text-gray-500">Can still receive clients</div>
+            </div>
+            <div class="panel border-l-4 border-amber-500 p-4">
+                <div class="text-xs font-semibold uppercase text-gray-500">Waiting List</div>
+                <div class="mt-3 text-3xl font-bold text-gray-900 dark:text-white">{{ waitingListTotal }}</div>
+                <div class="mt-1 text-xs text-gray-500">Clients waiting for support</div>
+            </div>
+            <div class="panel border-l-4 border-red-500 p-4">
+                <div class="text-xs font-semibold uppercase text-gray-500">Full Services</div>
+                <div class="mt-3 text-3xl font-bold text-gray-900 dark:text-white">{{ fullServicesCount }}</div>
+                <div class="mt-1 text-xs text-gray-500">At capacity limit</div>
+            </div>
+        </div>
+
+        <div class="mb-6 panel">
+            <form [formGroup]="searchForm">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-6">
+                    <div class="xl:col-span-2">
+                        <label for="searchTerm" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Search</label>
+                        <input
+                            id="searchTerm"
+                            type="text"
+                            formControlName="searchTerm"
+                            class="form-input w-full"
+                            placeholder="Search by service, provider, or location"
+                        />
+                    </div>
+
+                    <div>
+                        <label for="serviceTypeId" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Type</label>
+                        <select id="serviceTypeId" formControlName="serviceTypeId" class="form-select w-full">
+                            <option value="">All Types</option>
+                            <option *ngFor="let type of serviceTypes" [value]="type.id">{{ type.name }}</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="categoryId" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Category</label>
+                        <select id="categoryId" formControlName="categoryId" class="form-select w-full">
+                            <option value="">All Categories</option>
+                            <option *ngFor="let category of categories" [value]="category.id">{{ category.name }}</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="isActive" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Status</label>
+                        <select id="isActive" formControlName="isActive" class="form-select w-full">
+                            <option value="">All Statuses</option>
+                            <option value="true">Active</option>
+                            <option value="false">Inactive</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="hasCapacity" class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-300">Capacity</label>
+                        <select id="hasCapacity" formControlName="hasCapacity" class="form-select w-full">
+                            <option value="">All Capacity</option>
+                            <option value="true">Available</option>
+                            <option value="full">Full</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="mt-4 flex flex-col gap-3 border-t border-gray-100 pt-4 dark:border-gray-700 sm:flex-row sm:items-center sm:justify-between">
+                    <div class="text-sm text-gray-600 dark:text-gray-400">
+                        Showing <span class="font-semibold text-gray-900 dark:text-white">{{ paginatedServices.length }}</span>
+                        of <span class="font-semibold text-gray-900 dark:text-white">{{ totalItems }}</span> services
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-3">
+                        <select id="province" formControlName="province" class="form-select min-w-[180px]">
+                            <option value="">All Provinces</option>
+                            <option *ngFor="let province of provinces" [value]="province.value">{{ province.label }}</option>
+                        </select>
+
+                        <button type="button" (click)="clearFilters()" class="btn btn-outline-secondary">
+                            Clear Filters
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <div *ngIf="error" class="mb-5 rounded-md bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <h3 class="text-sm font-semibold">Error</h3>
+            <p class="mt-1 text-sm">{{ error }}</p>
+        </div>
+
+        <div *ngIf="loading" class="flex items-center justify-center py-20">
+            <div class="h-12 w-12 animate-spin rounded-full border-b-2 border-primary"></div>
+        </div>
+
+        <div *ngIf="!loading && viewMode === 'grid'" class="grid grid-cols-1 gap-5 xl:grid-cols-2 2xl:grid-cols-3">
+            <article
+                *ngFor="let service of paginatedServices"
+                class="panel flex min-h-[360px] cursor-pointer flex-col overflow-hidden p-0 transition hover:-translate-y-0.5 hover:shadow-lg"
+                (click)="onViewService(service)">
+                <div class="h-1.5" [ngStyle]="getServiceAccentStyle(service)"></div>
+
+                <div class="flex flex-1 flex-col p-5">
+                    <div class="flex items-start justify-between gap-4">
+                        <div class="min-w-0">
+                            <div class="mb-3 flex flex-wrap items-center gap-2">
+                                <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-300">
+                                    {{ service.serviceTypeName || getServiceTypeName(service.serviceTypeId) }}
+                                </span>
+                                <span
+                                    class="rounded-full px-2.5 py-1 text-xs font-semibold"
+                                    [class]="service.isActive ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'">
+                                    {{ service.isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                            </div>
+
+                            <h2 class="line-clamp-2 text-lg font-bold leading-snug text-gray-900 dark:text-white" [title]="service.name">
+                                {{ service.name }}
+                            </h2>
+                            <p class="mt-2 line-clamp-2 text-sm text-gray-500 dark:text-gray-400">
+                                {{ service.description || 'No service description captured yet.' }}
+                            </p>
+                        </div>
+
+                        <div
+                            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-base font-bold text-white"
+                            [class]="getServiceColorClass(service.serviceTypeId)"
+                            [ngStyle]="getServiceAccentStyle(service)">
+                            {{ getServiceInitial(service.name) }}
+                        </div>
+                    </div>
+
+                    <div class="mt-5 grid grid-cols-1 gap-3 text-sm text-gray-600 dark:text-gray-400 sm:grid-cols-2">
+                        <div class="rounded-md bg-gray-50 p-3 dark:bg-gray-800">
+                            <div class="text-xs font-semibold uppercase text-gray-500">Category</div>
+                            <div class="mt-1 truncate font-medium text-gray-900 dark:text-white">{{ service.categoryName || getCategoryName(service.categoryId) }}</div>
+                        </div>
+                        <div class="rounded-md bg-gray-50 p-3 dark:bg-gray-800">
+                            <div class="text-xs font-semibold uppercase text-gray-500">Cost</div>
+                            <div class="mt-1 font-medium text-gray-900 dark:text-white">{{ formatCost(service) }}</div>
+                        </div>
+                        <div class="rounded-md bg-gray-50 p-3 dark:bg-gray-800">
+                            <div class="text-xs font-semibold uppercase text-gray-500">Provider</div>
+                            <div class="mt-1 truncate font-medium text-gray-900 dark:text-white">{{ service.providerOrganizationName || 'KZNSB' }}</div>
+                        </div>
+                        <div class="rounded-md bg-gray-50 p-3 dark:bg-gray-800">
+                            <div class="text-xs font-semibold uppercase text-gray-500">Location</div>
+                            <div class="mt-1 truncate font-medium text-gray-900 dark:text-white">{{ getServiceLocation(service) }}</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-5">
+                        <div class="mb-2 flex items-center justify-between text-sm">
+                            <span class="font-semibold text-gray-700 dark:text-gray-300">{{ getCapacityStatus(service) }}</span>
+                            <span class="text-gray-500">{{ service.currentWaitingList || 0 }} waiting</span>
+                        </div>
+                        <div class="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                            <div
+                                class="h-full rounded-full transition-all"
+                                [class]="getCapacityBarClass(service)"
+                                [style.width.%]="getCapacityPercentage(service)">
+                            </div>
+                        </div>
+                        <div class="mt-2 flex justify-between text-xs text-gray-500">
+                            <span>Capacity: {{ service.capacity || 'Unlimited' }}</span>
+                            <span>{{ service.capacity ? getCapacityPercentage(service) + '% used' : 'No limit' }}</span>
+                        </div>
+                    </div>
+
+                    <div class="mt-auto flex flex-col gap-3 border-t border-gray-100 pt-4 dark:border-gray-700 sm:flex-row sm:items-center sm:justify-between">
+                        <button
+                            type="button"
+                            (click)="onViewService(service, $event)"
+                            class="btn btn-primary btn-sm sm:min-w-[120px]">
+                            Details
+                        </button>
+
+                        <div class="flex items-center gap-2">
+                            <button
+                                *ngIf="service.isActive"
+                                type="button"
+                                (click)="onProvideService(service, $event)"
+                                class="btn btn-outline-success btn-sm"
+                                title="Create service referral">
+                                Refer
+                            </button>
+                            <button
+                                *ngIf="canEditService()"
+                                type="button"
+                                (click)="onEditService(service, $event)"
+                                class="btn btn-outline-secondary btn-sm"
+                                title="Edit service">
+                                Edit
+                            </button>
+                            <button
+                                *ngIf="canDeleteService() && service.isActive"
+                                type="button"
+                                (click)="onDeleteService(service, $event)"
+                                class="btn btn-outline-danger btn-sm"
+                                title="Delete service">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <div *ngIf="!loading && viewMode === 'list'" class="panel">
+            <div class="table-responsive">
+                <table class="table-hover">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Type</th>
+                            <th>Category</th>
+                            <th>Location</th>
+                            <th>Cost</th>
+                            <th>Capacity</th>
+                            <th>Status</th>
+                            <th class="text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr
+                            *ngFor="let service of paginatedServices"
+                            class="cursor-pointer"
+                            (click)="onViewService(service)">
+                            <td>
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="flex h-10 w-10 items-center justify-center rounded-md text-sm font-bold text-white"
+                                        [class]="getServiceColorClass(service.serviceTypeId)"
+                                        [ngStyle]="getServiceAccentStyle(service)">
+                                        {{ getServiceInitial(service.name) }}
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="truncate font-semibold text-gray-900 dark:text-white">{{ service.name }}</div>
+                                        <div class="truncate text-xs text-gray-500">{{ service.providerOrganizationName || 'KZNSB' }}</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ service.serviceTypeName || getServiceTypeName(service.serviceTypeId) }}</td>
+                            <td>{{ service.categoryName || getCategoryName(service.categoryId) }}</td>
+                            <td>{{ getServiceLocation(service) }}</td>
+                            <td>{{ formatCost(service) }}</td>
+                            <td>
+                                <div class="font-medium">{{ service.capacity || 'Unlimited' }}</div>
+                                <div class="text-xs text-gray-500">{{ service.currentWaitingList || 0 }} waiting</div>
+                            </td>
+                            <td>
+                                <span
+                                    class="rounded-full px-2.5 py-1 text-xs font-semibold"
+                                    [class]="service.isActive ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'">
+                                    {{ service.isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-2">
+                                    <button type="button" (click)="onViewService(service, $event)" class="btn btn-primary btn-sm">Details</button>
+                                    <button *ngIf="service.isActive" type="button" (click)="onProvideService(service, $event)" class="btn btn-outline-success btn-sm">Refer</button>
+                                    <button *ngIf="canEditService()" type="button" (click)="onEditService(service, $event)" class="btn btn-outline-secondary btn-sm">Edit</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div *ngIf="!loading && filteredServices.length === 0" class="panel py-14 text-center">
+            <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-md bg-gray-100 text-2xl font-bold text-gray-400 dark:bg-gray-800">
+                S
+            </div>
+            <h3 class="mt-4 text-lg font-semibold text-gray-900 dark:text-white">No services found</h3>
+            <p class="mt-2 text-gray-500">
+                <span *ngIf="services.length === 0">Create the first service to make it available for client referrals.</span>
+                <span *ngIf="services.length > 0">Try adjusting the filters or search term.</span>
+            </p>
+            <button *ngIf="canCreateService() && services.length === 0" type="button" (click)="onCreateService()" class="btn btn-primary mt-5">
+                Add Service
+            </button>
+        </div>
+
+        <div *ngIf="!loading && totalPages > 1" class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="text-sm text-gray-700 dark:text-gray-300">
+                Showing {{ ((currentPage - 1) * itemsPerPage) + 1 }} to {{ Math.min(currentPage * itemsPerPage, totalItems) }} of {{ totalItems }} results
+            </div>
+
+            <nav class="flex flex-wrap items-center gap-2">
+                <button
+                    type="button"
+                    (click)="onPageChange(currentPage - 1)"
+                    [disabled]="currentPage === 1"
+                    class="btn btn-outline-secondary btn-sm"
+                    [class.opacity-50]="currentPage === 1">
+                    Previous
+                </button>
+
+                <button
+                    *ngFor="let page of [].constructor(totalPages); let i = index"
+                    type="button"
+                    (click)="onPageChange(i + 1)"
+                    class="btn btn-sm"
+                    [class]="currentPage === i + 1 ? 'btn-primary' : 'btn-outline-secondary'">
+                    {{ i + 1 }}
+                </button>
+
+                <button
+                    type="button"
+                    (click)="onPageChange(currentPage + 1)"
+                    [disabled]="currentPage === totalPages"
+                    class="btn btn-outline-secondary btn-sm"
+                    [class.opacity-50]="currentPage === totalPages">
+                    Next
+                </button>
+            </nav>
+        </div>
+    </div>
+</div>

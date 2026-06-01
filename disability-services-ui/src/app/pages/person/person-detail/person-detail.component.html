@@ -1,0 +1,827 @@
+<div class="panel">
+  <!-- Loading State -->
+  <div *ngIf="loading" class="text-center py-12">
+    <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+    <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Loading person details...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !loading" class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
+    <div class="flex items-center">
+      <svg class="w-5 h-5 text-red-600 dark:text-red-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+      </svg>
+      <span class="text-red-800 dark:text-red-200">{{error}}</span>
+    </div>
+    <div class="mt-4">
+      <button (click)="goBack()" class="btn btn-outline-secondary btn-sm">
+        Go Back to List
+      </button>
+    </div>
+  </div>
+
+  <!-- Person Details -->
+  <div *ngIf="person && !loading" class="space-y-6">
+    
+    <!-- Header Section -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow overflow-hidden">
+      <!-- Header Background -->
+      <div class="h-32 bg-gradient-to-r from-blue-600 to-purple-600"></div>
+      
+      <!-- Profile Content -->
+      <div class="relative px-6 pb-6">
+        <!-- Profile Avatar -->
+        <div class="absolute -top-16 left-6">
+          <div class="w-24 h-24 bg-white dark:bg-gray-800 rounded-full flex items-center justify-center shadow-lg border-4 border-white dark:border-gray-800">
+            <span class="text-2xl font-bold text-primary">
+              {{person.firstName.charAt(0)}}{{person.lastName.charAt(0)}}
+            </span>
+          </div>
+        </div>
+
+        <!-- Header Content -->
+        <div class="pt-8 pl-32">
+          <div class="flex items-start justify-between">
+            <div>
+              <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+                {{person.fullName || 'Unknown Person'}}
+              </h1>
+              <div class="flex items-center space-x-4 mt-2 text-sm text-gray-600 dark:text-gray-400">
+                <span *ngIf="person.idNumber">ID: {{person.idNumber}}</span>
+                <span *ngIf="person.age">Age: {{person.age}} years</span>
+                <span *ngIf="person.gender">{{person.gender}}</span>
+                <span *ngIf="person.province">{{getProvinceLabel(person.province)}}</span>
+              </div>
+              
+              <!-- Status Badges -->
+              <div class="flex items-center space-x-2 mt-3">
+                <span [class]="'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ' + 
+                  (hasDataSharingConsent() ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 
+                   'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200')">
+                  {{hasDataSharingConsent() ? 'Consent Granted' : 'No Consent'}}
+                </span>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200">
+                  {{person.activeCasesCount || 0}} Active {{(person.activeCasesCount || 0) === 1 ? 'Case' : 'Cases'}}
+                </span>
+                <span [class]="'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ' + 
+                  (calculateProfileCompleteness() >= 80 ? 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' :
+                   calculateProfileCompleteness() >= 60 ? 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200' :
+                   'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200')">
+                  {{calculateProfileCompleteness()}}% Complete
+                </span>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center space-x-2">
+              <button 
+                (click)="goBack()"
+                class="btn btn-outline-secondary btn-sm">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                </svg>
+                Back
+              </button>
+              
+              <ng-container *ngFor="let action of actionButtons">
+                <button 
+                  *ngIf="!action.permissions || hasPermission(action.permissions)"
+                  (click)="action.action()"
+                  [disabled]="action.disabled"
+                  [class]="'btn btn-sm ' + action.class"
+                  [class.opacity-50]="action.disabled"
+                  [class.cursor-not-allowed]="action.disabled">
+                  <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" *ngIf="action.icon === 'plus'"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" *ngIf="action.icon === 'edit'"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" *ngIf="action.icon === 'folder-open'"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.031 9-11.622 0-1.042-.133-2.052-.382-3.016z" *ngIf="action.icon === 'shield-check'"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" *ngIf="action.icon === 'download'"></path>
+                  </svg>
+                  {{action.label}}
+                </button>
+              </ng-container>
+
+              <!-- Delete Button (Separate with confirmation) -->
+              <button 
+                *ngIf="canDelete()"
+                (click)="confirmDelete()"
+                class="btn btn-sm btn-danger">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
+      <nav class="flex space-x-8 px-6" [attr.aria-label]="'Tabs'">
+        <button
+          *ngFor="let tab of tabs"
+          (click)="setActiveTab(tab.id)"
+          [class]="'whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm ' + 
+            (isActiveTab(tab.id) ? 
+              'border-primary text-primary' : 
+              'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 dark:text-gray-400 dark:hover:text-gray-300')">
+          {{tab.label}}
+        </button>
+      </nav>
+    </div>
+
+    <!-- Tab Content -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow">
+
+      <!-- Overview Tab -->
+      <div *ngIf="isActiveTab('overview')" class="p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          
+          <!-- Personal Information -->
+          <div class="space-y-4">
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Personal Information</h3>
+            
+            <div class="space-y-3">
+              <div class="flex justify-between">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Full Name:</span>
+                <span class="text-sm text-gray-900 dark:text-white">{{person.fullName || 'N/A'}}</span>
+              </div>
+              
+              <div class="flex justify-between" *ngIf="person?.title">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Title:</span>
+                <span class="text-sm text-gray-900 dark:text-white">{{person.title}}</span>
+              </div>
+              
+              <div class="flex justify-between" *ngIf="person?.idNumber">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">ID Number:</span>
+                <span class="text-sm text-gray-900 dark:text-white">{{person.idNumber}}</span>
+              </div>
+              
+              <div class="flex justify-between" *ngIf="person?.dateOfBirth">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Date of Birth:</span>
+                <span class="text-sm text-gray-900 dark:text-white">
+                  {{formatDate(person.dateOfBirth!)}} 
+                  <span class="text-gray-500" *ngIf="person?.age">(Age: {{person.age}})</span>
+                </span>
+              </div>
+              
+              <div class="flex justify-between" *ngIf="person?.gender">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Gender:</span>
+                <span class="text-sm text-gray-900 dark:text-white">{{person.gender}}</span>
+              </div>
+              
+              <div class="flex justify-between" *ngIf="person?.race">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Race/Ethnicity:</span>
+                <span class="text-sm text-gray-900 dark:text-white">{{person.race}}</span>
+              </div>
+              
+              <div class="flex justify-between" *ngIf="person?.highestQualification">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Highest Qualification:</span>
+                <span class="text-sm text-gray-900 dark:text-white">{{person.highestQualification}}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Contact Information -->
+          <div class="space-y-4">
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Contact Information</h3>
+            
+            <div class="space-y-3">
+              <div class="flex justify-between" *ngIf="person?.phone">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Phone:</span>
+                <div class="text-right">
+                  <span class="text-sm text-gray-900 dark:text-white">{{person.phone}}</span>
+                  <span *ngIf="!hasValidPhone()" class="ml-2 text-xs text-red-500">Invalid format</span>
+                </div>
+              </div>
+              
+              <div class="flex justify-between" *ngIf="person?.email">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Email:</span>
+                <div class="text-right">
+                  <span class="text-sm text-gray-900 dark:text-white">{{person.email}}</span>
+                  <span *ngIf="!hasValidEmail()" class="ml-2 text-xs text-red-500">Invalid format</span>
+                </div>
+              </div>
+              
+              <div class="flex justify-between">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Address:</span>
+                <span class="text-sm text-gray-900 dark:text-white text-right max-w-xs">
+                  {{getFormattedAddress()}}
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Emergency Contact -->
+        <div *ngIf="hasEmergencyContact()" class="mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
+          <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Emergency Contact</h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div>
+              <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Name:</span>
+              <p class="text-sm text-gray-900 dark:text-white">{{getEmergencyContactValue('name')}}</p>
+            </div>
+            <div>
+              <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Relationship:</span>
+              <p class="text-sm text-gray-900 dark:text-white">{{getEmergencyContactValue('relationship')}}</p>
+            </div>
+            <div>
+              <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Phone:</span>
+              <p class="text-sm text-gray-900 dark:text-white">{{getEmergencyContactValue('phone')}}</p>
+            </div>
+            <div>
+              <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Email:</span>
+              <p class="text-sm text-gray-900 dark:text-white">{{getEmergencyContactValue('email')}}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Disability Profiles Tab -->
+      <div *ngIf="isActiveTab('disability')" class="p-6">
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-lg font-medium text-gray-900 dark:text-white">Disability Profiles</h3>
+          <span class="text-sm text-gray-500 dark:text-gray-400">
+            {{person.disabilityProfiles.length || 0}} {{(person.disabilityProfiles.length || 0) === 1 ? 'profile' : 'profiles'}}
+          </span>
+        </div>
+
+        <div *ngIf="(person.disabilityProfiles?.length || 0) === 0" class="text-center py-12">
+          <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+          <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No disability profiles</h3>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            No disability information has been recorded for this person.
+          </p>
+        </div>
+
+        <div *ngIf="(person?.disabilityProfiles?.length || 0) > 0" class="space-y-6">
+          <div 
+            *ngFor="let profile of person?.disabilityProfiles"
+            class="border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+            
+            <div class="flex items-start justify-between mb-4">
+              <div class="flex items-center space-x-3">
+                <span [class]="'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ' + getDisabilityTypeColor(profile?.disabilityType || '')">
+                  {{getDisabilityTypeLabel(profile?.disabilityType || '') || 'Unknown'}}
+                </span>
+                <span [class]="'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ' + getSeverityColor(profile?.severity || '')">
+                  {{profile?.severity || 'Unknown'}}
+                </span>
+                <span *ngIf="profile?.isPrimary" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200">
+                  Primary
+                </span>
+              </div>
+              
+              <span class="text-xs text-gray-500 dark:text-gray-400">
+                Added {{formatDate(profile?.createdAt)}}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+              <div *ngIf="profile?.diagnosisDate">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Diagnosis Date:</span>
+                <p class="text-sm text-gray-900 dark:text-white">{{formatDate(profile.diagnosisDate)}}</p>
+              </div>
+              
+              <div *ngIf="profile?.diagnosedBy">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Diagnosed By:</span>
+                <p class="text-sm text-gray-900 dark:text-white">{{profile.diagnosedBy}}</p>
+              </div>
+            </div>
+
+            <div *ngIf="profile?.description" class="mb-4">
+              <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Description:</span>
+              <p class="text-sm text-gray-900 dark:text-white mt-1">{{profile.description}}</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" *ngIf="profile?.functionalLimitations?.length || profile?.assistiveDevices?.length">
+              <div *ngIf="profile?.functionalLimitations?.length">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Functional Limitations:</span>
+                <div class="flex flex-wrap gap-1 mt-1">
+                  <span 
+                    *ngFor="let limitation of profile.functionalLimitations"
+                    class="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200">
+                    {{limitation}}
+                  </span>
+                </div>
+              </div>
+              
+              <div *ngIf="profile?.assistiveDevices?.length">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Assistive Devices:</span>
+                <div class="flex flex-wrap gap-1 mt-1">
+                  <span 
+                    *ngFor="let device of profile.assistiveDevices"
+                    class="inline-flex items-center px-2 py-1 rounded text-xs bg-blue-100 text-blue-800 dark:bg-blue-700 dark:text-blue-200">
+                    {{device}}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cases Tab - UPDATED WITH FULL FUNCTIONALITY -->
+      <div *ngIf="isActiveTab('cases')" class="p-6">
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-6">
+          <div>
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white">Active Cases</h3>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+              Cases assigned to {{ person.fullName || 'this person' }}
+            </p>
+          </div>
+          
+          <div class="flex items-center space-x-3">
+            <!-- Case Count -->
+            <span class="text-sm text-gray-600 dark:text-gray-300 font-medium">
+              {{totalCases}} {{totalCases === 1 ? 'case' : 'cases'}}
+            </span>
+            
+            <!-- Create Case Button -->
+            <button 
+              *ngIf="canCreateCase()"
+              (click)="createCase()"
+              class="btn btn-sm btn-primary">
+              <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+              </svg>
+              Create Case
+            </button>
+            
+            <!-- Refresh Button -->
+            <button 
+              (click)="refreshCases()"
+              class="btn btn-sm btn-outline-secondary"
+              [disabled]="casesLoading"
+              [attr.title]="'Refresh cases'">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" 
+                [class.animate-spin]="casesLoading">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+                  d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15">
+                </path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="casesLoading" class="flex items-center justify-center py-12">
+          <div class="text-center">
+            <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Loading cases...</p>
+          </div>
+        </div>
+
+        <!-- Error State -->
+        <div *ngIf="casesError && !casesLoading" class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
+          <div class="flex items-start">
+            <svg class="w-5 h-5 text-red-600 dark:text-red-400 mr-2 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+            </svg>
+            <div>
+              <h3 class="text-sm font-medium text-red-800 dark:text-red-200">Error loading cases</h3>
+              <p class="text-sm text-red-700 dark:text-red-300 mt-1">{{casesError}}</p>
+              <button (click)="refreshCases()" class="btn btn-sm btn-outline-danger mt-2">
+                Try Again
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="totalCases === 0 && !casesLoading && !casesError" class="text-center py-12">
+          <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" 
+              d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
+            </path>
+          </svg>
+          <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No active cases</h3>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            This person currently has no active cases.
+          </p>
+          <div class="mt-6" *ngIf="canCreateCase()">
+            <button (click)="createCase()" class="btn btn-primary">
+              Create First Case
+            </button>
+          </div>
+        </div>
+
+        <!-- Cases List -->
+        <div *ngIf="totalCases > 0 && !casesLoading && !casesError" class="space-y-4">
+          
+          <!-- Cases Table View -->
+          <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 dark:divide-gray-700">
+              <thead class="bg-gray-50 dark:bg-gray-900">
+                <tr>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Case #</th>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Title</th>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Status</th>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Priority</th>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Worker</th>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Opened</th>
+                  <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400 uppercase">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-gray-200 dark:divide-gray-700 bg-white dark:bg-gray-800">
+                <tr
+                  *ngFor="let caseItem of cases"
+                  class="hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                  <td class="px-4 py-3 whitespace-nowrap text-sm font-medium text-gray-900 dark:text-white">
+                    {{caseItem.caseNumber}}
+                  </td>
+                  <td class="px-4 py-3 text-sm text-gray-900 dark:text-white">
+                    {{caseItem.title}}
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span [class]="'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ' +
+                      getCaseStatusColor(caseItem.status)">
+                      {{caseItem.status}}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">
+                    <span [class]="'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ' +
+                      caseService.getPriorityColor(caseItem.priority)">
+                      {{caseItem.priority}}
+                    </span>
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                    {{caseItem.primaryWorkerName || 'Unassigned'}}
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap text-sm text-gray-600 dark:text-gray-400">
+                    {{formatDate(caseItem.openedDate)}}
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap text-sm">
+                    <div class="flex items-center space-x-2">
+                      <button
+                        (click)="viewCaseDetail(caseItem.id)"
+                        class="text-primary hover:text-primary-dark"
+                        title="View case details">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                        </svg>
+                      </button>
+                      <a
+                        [routerLink]="'/cases/' + caseItem.id"
+                        class="text-primary hover:text-primary-dark"
+                        title="Open case in new view">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                        </svg>
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Pagination -->
+          <div *ngIf="totalCasePages > 1" class="flex items-center justify-between mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
+            <div class="text-sm text-gray-600 dark:text-gray-400">
+              Showing <strong>{{(currentCasePage - 1) * casesPageSize + 1}}</strong> 
+              to <strong>{{Math.min(currentCasePage * casesPageSize, totalCases)}}</strong> 
+              of <strong>{{totalCases}}</strong> cases
+            </div>
+            
+            <div class="flex items-center space-x-2">
+              <!-- Previous Button -->
+              <button 
+                (click)="previousCasePage()"
+                [disabled]="currentCasePage === 1"
+                class="btn btn-sm btn-outline-secondary">
+                Previous
+              </button>
+              
+              <!-- Page Numbers -->
+              <div class="flex items-center space-x-1">
+                <ng-container *ngFor="let page of getCasePageNumbers()">
+                  <button
+                    *ngIf="page !== '...'"
+                    class="btn btn-sm"
+                    [class.btn-primary]="page === currentCasePage"
+                    [class.btn-outline-secondary]="page !== currentCasePage"
+                    (click)="goToCasePage($any(page))">
+                    {{page}}
+                  </button>
+                  <span *ngIf="page === '...'" class="px-2 text-gray-500">...</span>
+                </ng-container>
+              </div>
+              
+              <!-- Next Button -->
+              <button 
+                (click)="nextCasePage()"
+                [disabled]="currentCasePage === totalCasePages"
+                class="btn btn-sm btn-outline-secondary">
+                Next
+              </button>
+            </div>
+          </div>
+
+          <!-- View All Cases Link -->
+          <div *ngIf="totalCases > casesPageSize" class="text-center mt-4">
+            <button 
+              (click)="viewAllCases()"
+              class="text-primary hover:text-primary-dark text-sm font-medium">
+              View all {{totalCases}} cases →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Documents Tab -->
+      <div *ngIf="isActiveTab('documents')" class="p-6">
+        <div class="flex items-center justify-between mb-6">
+          <h3 class="text-lg font-medium text-gray-900 dark:text-white">Documents</h3>
+          <button class="btn btn-sm btn-primary">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+            </svg>
+            Upload Document
+          </button>
+        </div>
+
+        <!-- Placeholder for documents -->
+        <div class="text-center py-12">
+          <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+          </svg>
+          <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-white">No documents</h3>
+          <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            No documents have been uploaded for this person.
+          </p>
+        </div>
+      </div>
+
+      <!-- Consent & Privacy Tab -->
+      <div *ngIf="isActiveTab('consent')" class="p-6">
+        <div class="space-y-6">
+          
+          <!-- Data Sharing Consent Status -->
+          <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <h4 class="text-lg font-medium text-gray-900 dark:text-white">Data Sharing Consent</h4>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                  Current consent status for sharing personal information between authorized service providers
+                </p>
+              </div>
+              
+              <div class="flex items-center space-x-2">
+                <span [class]="'inline-flex items-center px-3 py-1 rounded-full text-sm font-medium ' + 
+                  (hasDataSharingConsent() ? 
+                    'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200' : 
+                    'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200')">
+                  {{hasDataSharingConsent() ? 'Consent Granted' : 'No Consent'}}
+                </span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+              <div>
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Consent Status:</span>
+                <p [class]="'text-sm font-medium ' + getConsentStatusColor()">
+                  {{hasDataSharingConsent() ? 'Active' : 'Not Granted'}}
+                </p>
+              </div>
+              
+              <div *ngIf="hasDataSharingConsent()">
+                <span class="text-sm font-medium text-gray-500 dark:text-gray-400">Granted Date:</span>
+                <p class="text-sm text-gray-900 dark:text-white">{{getConsentDate()}}</p>
+              </div>
+            </div>
+
+            <!-- POPIA Information -->
+            <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+              <div class="flex">
+                <svg class="flex-shrink-0 w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div class="ml-3">
+                  <h5 class="text-sm font-medium text-blue-800 dark:text-blue-200">
+                    Protection of Personal Information Act (POPIA) Compliance
+                  </h5>
+                  <p class="mt-1 text-sm text-blue-700 dark:text-blue-300">
+                    This system complies with South Africa's POPIA regulations. Personal information is only shared 
+                    with explicit consent and between authorized parties involved in providing disability services.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Consent Actions -->
+            <div class="flex items-center space-x-3 mt-6" *ngIf="canManageConsent()">
+              <button 
+                *ngIf="!hasDataSharingConsent()"
+                (click)="openGrantConsentModal()"
+                class="btn btn-success btn-sm">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                Grant Consent
+              </button>
+              
+              <button 
+                *ngIf="hasDataSharingConsent()"
+                (click)="openRevokeConsentModal('general')"
+                class="btn btn-danger btn-sm">
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+                Revoke Consent
+              </button>
+            </div>
+          </div>
+
+          <!-- Privacy Rights Information -->
+          <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+            <h4 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Privacy Rights</h4>
+            
+            <div class="space-y-4">
+              <div class="flex items-start">
+                <svg class="flex-shrink-0 w-5 h-5 text-green-600 dark:text-green-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div class="ml-3">
+                  <h5 class="text-sm font-medium text-gray-900 dark:text-white">Right to Access</h5>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    You have the right to access your personal information held by the system.
+                  </p>
+                </div>
+              </div>
+              
+              <div class="flex items-start">
+                <svg class="flex-shrink-0 w-5 h-5 text-green-600 dark:text-green-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div class="ml-3">
+                  <h5 class="text-sm font-medium text-gray-900 dark:text-white">Right to Correction</h5>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    You can request corrections to inaccurate or incomplete personal information.
+                  </p>
+                </div>
+              </div>
+              
+              <div class="flex items-start">
+                <svg class="flex-shrink-0 w-5 h-5 text-green-600 dark:text-green-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div class="ml-3">
+                  <h5 class="text-sm font-medium text-gray-900 dark:text-white">Right to Withdraw Consent</h5>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    You can withdraw consent for data sharing at any time.
+                  </p>
+                </div>
+              </div>
+              
+              <div class="flex items-start">
+                <svg class="flex-shrink-0 w-5 h-5 text-green-600 dark:text-green-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div class="ml-3">
+                  <h5 class="text-sm font-medium text-gray-900 dark:text-white">Right to Deletion</h5>
+                  <p class="text-sm text-gray-500 dark:text-gray-400">
+                    You can request deletion of personal information, subject to legal requirements.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Usage Log -->
+          <div class="border border-gray-200 dark:border-gray-700 rounded-lg p-6">
+            <h4 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Recent Data Access</h4>
+            
+            <!-- Placeholder for audit log -->
+            <div class="text-center py-8">
+              <svg class="mx-auto h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+              </svg>
+              <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                Data access audit log will be displayed here
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- System Information Footer -->
+    <div class="bg-gray-50 dark:bg-gray-900 rounded-lg p-4">
+      <div class="flex items-center justify-between text-sm text-gray-500 dark:text-gray-400">
+        <div class="flex items-center space-x-4">
+          <span>Created: {{formatDateTime(person.createdAt)}}</span>
+          <span>Last Updated: {{formatDateTime(person.updatedAt)}}</span>
+        </div>
+        
+        <div class="flex items-center space-x-2">
+          <button 
+            (click)="printProfile()"
+            class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+            </svg>
+            Print
+          </button>
+          
+          <button 
+            (click)="exportProfile()"
+            class="text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-300">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            Export
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Consent Modal -->
+<div *ngIf="consentModal.isOpen" class="fixed inset-0 z-50 overflow-y-auto">
+  <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+    <!-- Background overlay -->
+    <div class="fixed inset-0 transition-opacity" [attr.aria-hidden]="'true'">
+      <div class="absolute inset-0 bg-gray-500 opacity-75" (click)="closeConsentModal()"></div>
+    </div>
+
+    <!-- Modal panel -->
+    <div class="inline-block align-bottom bg-white dark:bg-gray-800 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+      <div class="bg-white dark:bg-gray-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+        <div class="sm:flex sm:items-start">
+          <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+            <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-white">
+              {{consentModal.type === 'grant' ? 'Grant Data Sharing Consent' : 'Revoke Data Sharing Consent'}}
+            </h3>
+            <div class="mt-2">
+              <p class="text-sm text-gray-500 dark:text-gray-400">
+                {{consentModal.type === 'grant' ? 
+                  'This will allow authorized service providers to access and share information for coordinating disability services.' :
+                  'This will revoke permission for data sharing. Please provide a reason for revoking consent.'}}
+              </p>
+            </div>
+
+            <!-- Consent form -->
+            <div class="mt-4">
+              <div *ngIf="consentModal.type === 'revoke'" class="mb-4">
+                <label for="revokeReason" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Reason for Revocation <span class="text-red-500">*</span>
+                </label>
+                <textarea
+                  id="revokeReason"
+                  #revokeReasonTextarea
+                  rows="3"
+                  class="form-input w-full"
+                  placeholder="Please provide a reason for revoking consent..."
+                  required></textarea>
+              </div>
+
+              <div *ngIf="consentModal.type === 'grant'" class="mb-4">
+                <div class="bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg p-4">
+                  <div class="flex">
+                    <svg class="flex-shrink-0 w-5 h-5 text-blue-600 dark:text-blue-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <div class="ml-3">
+                      <h5 class="text-sm font-medium text-blue-800 dark:text-blue-200">
+                        Data Sharing Agreement
+                      </h5>
+                      <p class="mt-1 text-sm text-blue-700 dark:text-blue-300">
+                        By granting consent, you allow authorized disability service providers, government departments, 
+                        and healthcare professionals to share your information for the purpose of coordinating your care and support.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="bg-gray-50 dark:bg-gray-700 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+        <button 
+          type="button"
+          (click)="handleConsentAction()"
+          [class]="'w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 text-base font-medium text-white focus:outline-none focus:ring-2 focus:ring-offset-2 sm:ml-3 sm:w-auto sm:text-sm ' + 
+            (consentModal.type === 'grant' ? 'bg-green-600 hover:bg-green-700 focus:ring-green-500' : 'bg-red-600 hover:bg-red-700 focus:ring-red-500')">
+          {{consentModal.type === 'grant' ? 'Grant Consent' : 'Revoke Consent'}}
+        </button>
+        <button 
+          type="button"
+          (click)="closeConsentModal()"
+          class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-gray-600 shadow-sm px-4 py-2 bg-white dark:bg-gray-800 text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

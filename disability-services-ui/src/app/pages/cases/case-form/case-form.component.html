@@ -1,0 +1,440 @@
+<!-- Updated person search section with proper loading/error states -->
+
+<div class="case-form-container">
+    <!-- Header -->
+    <div class="form-header">
+      <h1>{{ getFormTitle() }}</h1>
+      <p class="form-subtitle">{{ getFormSubtitle() }}</p>
+      <!-- Chart Data Source Indicator -->
+      <div *ngIf="chartDataSource" class="chart-data-badge">
+        <i class="icon-chart"></i>
+        Created from {{ chartDataSource }}
+      </div>
+    </div>
+  
+    <!-- Loading State -->
+    <div class="loading-state" *ngIf="isLoading">
+      <div class="spinner"></div>
+      <p>Loading...</p>
+    </div>
+  
+    <!-- Main Form -->
+    <form [formGroup]="caseForm" (ngSubmit)="submitForm()" *ngIf="!isLoading">
+      <!-- Form Content -->
+      <div class="form-wrapper">
+        <!-- Left Column -->
+        <div class="form-column form-column-left">
+          <!-- Section: Basic Information -->
+          <div class="form-section">
+            <h2 class="section-title">
+              <i class="icon-info"></i> Basic Information
+            </h2>
+  
+            <!-- ============================================================
+                 CORRECTED PERSON SELECTION SECTION
+                 ============================================================ -->
+            <div class="form-group">
+              <label for="personSearch" class="required">Select Person</label>
+              <p class="form-hint">Search by name, ID number, or email (minimum 2 characters)</p>
+              
+              <div class="person-search">
+                <!-- Search Input -->
+                <input
+                  type="text"
+                  id="personSearch"
+                  placeholder="Type person's name, ID, or email..."
+                  [(ngModel)]="personSearchTerm"
+                  (ngModelChange)="searchPersons($event)"
+                  [ngModelOptions]="{ standalone: true }"
+                  class="search-input"
+                  autocomplete="off"
+                  [disabled]="isEditMode">
+                
+                <!-- Search Loading Indicator -->
+                <div class="search-loading" *ngIf="isSearchingPersons">
+                  <span class="spinner-small"></span>
+                  <span>Searching...</span>
+                </div>
+                
+                <!-- Search Error Message -->
+                <div class="search-error" *ngIf="personSearchError">
+                  <i class="icon-error"></i>
+                  <span>{{ personSearchError }}</span>
+                </div>
+                
+                <!-- Search Results Dropdown -->
+                <div class="search-results" 
+                     *ngIf="personSearchResults && personSearchResults.length > 0">
+                  <div class="results-header">
+                    <span>{{ personSearchResults.length }} result(s) found</span>
+                  </div>
+                  <div class="result-item" 
+                       *ngFor="let person of personSearchResults" 
+                       (click)="selectPerson(person)"
+                       role="button"
+                       tabindex="0"
+                       (keydown.enter)="selectPerson(person)">
+                    <div class="result-content">
+                      <p class="person-name">{{ person.fullName }}</p>
+                      <p class="person-meta">
+                        <span *ngIf="person.idNumber" class="meta-item">
+                          <i class="icon-id"></i> {{ person.idNumber }}
+                        </span>
+                        <span *ngIf="person.province" class="meta-item">
+                          <i class="icon-location"></i> {{ person.province }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- No Results Message -->
+                <div class="no-results" 
+                     *ngIf="personSearchTerm && personSearchTerm.trim().length >= 2 
+                     && personSearchResults.length === 0 && !isSearchingPersons">
+                  <i class="icon-search-empty"></i>
+                  <p>No persons found matching "<strong>{{ personSearchTerm }}</strong>"</p>
+                  <p class="hint">Try searching with different keywords</p>
+                </div>
+                
+                <!-- Minimum Characters Hint -->
+                <div class="search-hint" 
+                     *ngIf="personSearchTerm && personSearchTerm.trim().length < 2">
+                  <i class="icon-info"></i>
+                  <p>Enter at least 2 characters to search</p>
+                </div>
+              </div>
+              
+              <!-- Hidden Form Control for Binding -->
+              <input
+                type="hidden"
+                id="personId"
+                formControlName="personId">
+              
+              <!-- Validation Error Message -->
+              <div class="error-message" *ngIf="isFieldInvalid('personId')">
+                <i class="icon-error"></i> {{ getFieldError('personId') }}
+              </div>
+              
+              <!-- Selected Person Display -->
+              <div *ngIf="person" class="selected-person-info alert alert-info">
+                <i class="icon-check-circle"></i>
+                <div class="selected-person-details">
+                  <p><strong>Selected Person:</strong></p>
+                  <p class="person-display">{{ getPersonDisplay() }}</p>
+                </div>
+                <div class="selected-person-actions" *ngIf="!isEditMode">
+                  <button
+                    type="button"
+                    class="btn-link"
+                    (click)="changeSelectedPerson()">
+                    Change
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-link danger"
+                    (click)="clearSelectedPerson()">
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </div>
+            <!-- ============================================================
+                 END CORRECTED PERSON SELECTION
+                 ============================================================ -->
+  
+            <!-- Case Title -->
+            <div class="form-group">
+              <label for="title" class="required">Case Title</label>
+              <input
+                type="text"
+                id="title"
+                formControlName="title"
+                placeholder="e.g., Disability Support Plan"
+                class="form-control"
+                [class.is-invalid]="isFieldInvalid('title')"
+                maxlength="200">
+              <span class="character-count">{{ caseForm.get('title')?.value?.length || 0 }}/200</span>
+              <div class="error-message" *ngIf="isFieldInvalid('title')">
+                {{ getFieldError('title') }}
+              </div>
+            </div>
+  
+            <!-- Status & Priority -->
+            <div class="form-row">
+              <div class="form-group">
+                <label for="status" class="required">Status</label>
+                <select
+                  id="status"
+                  formControlName="status"
+                  class="form-control"
+                  [class.is-invalid]="isFieldInvalid('status')">
+                  <option value="">Select status...</option>
+                  <option *ngFor="let status of caseStatuses" [value]="status.value">
+                    {{ status.label }}
+                  </option>
+                </select>
+                <div class="error-message" *ngIf="isFieldInvalid('status')">
+                  {{ getFieldError('status') }}
+                </div>
+              </div>
+  
+              <div class="form-group">
+                <label for="priority" class="required">Priority</label>
+                <select
+                  id="priority"
+                  formControlName="priority"
+                  class="form-control"
+                  [class.is-invalid]="isFieldInvalid('priority')">
+                  <option value="">Select priority...</option>
+                  <option *ngFor="let priority of priorities" [value]="priority.value">
+                    {{ priority.label }}
+                  </option>
+                </select>
+                <div class="error-message" *ngIf="isFieldInvalid('priority')">
+                  {{ getFieldError('priority') }}
+                </div>
+              </div>
+            </div>
+  
+            <!-- Description -->
+            <div class="form-group">
+              <label for="description">Description</label>
+              <textarea
+                id="description"
+                formControlName="description"
+                placeholder="Provide a detailed description of the case..."
+                class="form-control"
+                rows="4"
+                maxlength="1000"></textarea>
+              <span class="character-count">{{ caseForm.get('description')?.value?.length || 0 }}/1000</span>
+            </div>
+  
+            <!-- Case Summary -->
+            <div class="form-group">
+              <label for="caseSummary">Case Summary</label>
+              <textarea
+                id="caseSummary"
+                formControlName="caseSummary"
+                placeholder="Provide a summary of the case..."
+                class="form-control"
+                rows="4"
+                maxlength="500"></textarea>
+              <span class="character-count">{{ caseForm.get('caseSummary')?.value?.length || 0 }}/500</span>
+            </div>
+          </div>
+  
+          <!-- Section: Dates -->
+          <div class="form-section">
+            <h2 class="section-title">
+              <i class="icon-calendar"></i> Important Dates
+            </h2>
+  
+            <div class="form-row">
+              <div class="form-group">
+                <label for="openedDate">Opened Date</label>
+                <input
+                  type="date"
+                  id="openedDate"
+                  formControlName="openedDate"
+                  class="form-control"
+                  [class.is-invalid]="isFieldInvalid('openedDate')"
+                  [disabled]="true">
+                <span class="form-hint">Auto-populated on case creation</span>
+              </div>
+  
+              <div class="form-group">
+                <label for="estimatedCompletionDate">Estimated Completion Date</label>
+                <input
+                  type="date"
+                  id="estimatedCompletionDate"
+                  formControlName="estimatedCompletionDate"
+                  class="form-control"
+                  [class.is-invalid]="isFieldInvalid('estimatedCompletionDate')">
+                <div class="error-message" *ngIf="isFieldInvalid('estimatedCompletionDate')">
+                  {{ getFieldError('estimatedCompletionDate') }}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+  
+        <!-- Right Column -->
+        <div class="form-column form-column-right">
+          <!-- Section: Staff -->
+          <div class="form-section">
+            <h2 class="section-title">
+              <i class="icon-user"></i> Case Staff
+            </h2>
+  
+            <div class="form-group">
+              <label for="primaryWorkerId" class="required">Primary Staff Member</label>
+              <select
+                id="primaryWorkerId"
+                formControlName="primaryWorkerId"
+                class="form-control"
+                [class.is-invalid]="isFieldInvalid('primaryWorkerId')">
+                <option value="">Select primary staff member...</option>
+                <option *ngFor="let worker of workers" [value]="worker.id">
+                  {{ worker.name }} ({{ worker.email }})
+                </option>
+              </select>
+              <div class="error-message" *ngIf="isFieldInvalid('primaryWorkerId')">
+                {{ getFieldError('primaryWorkerId') }}
+              </div>
+            </div>
+          </div>
+  
+          <!-- Section: Goals -->
+          <div class="form-section">
+            <h2 class="section-title">
+              <i class="icon-target"></i> Case Goals
+            </h2>
+  
+            <div class="form-group">
+              <label>Add Goals</label>
+              <div class="goals-input-group">
+                <input
+                  type="text"
+                  [(ngModel)]="goalInput"
+                  [ngModelOptions]="{ updateOn: 'blur', standalone: true }"
+                  placeholder="Enter a goal and press Enter or click Add"
+                  class="form-control goal-input"
+                  (keypress)="onGoalKeyPress($event)">
+                <button
+                  type="button"
+                  class="btn btn-secondary"
+                  (click)="addGoal()">
+                  Add Goal
+                </button>
+              </div>
+  
+              <div class="goals-list" *ngIf="goals && goals.length > 0">
+                <div class="goal-item" *ngFor="let goal of goals; let i = index">
+                  <span class="goal-text">{{ goal }}</span>
+                  <button
+                    type="button"
+                    class="btn-remove"
+                    (click)="removeGoal(i)"
+                    aria-label="Remove goal">
+                    ✕
+                  </button>
+                </div>
+              </div>
+              <div class="no-goals-message" *ngIf="!goals || goals.length === 0">
+                <p>No goals added yet</p>
+              </div>
+            </div>
+          </div>
+  
+          <!-- Section: Additional Notes -->
+          <div class="form-section">
+            <h2 class="section-title">
+              <i class="icon-note"></i> Additional Notes
+            </h2>
+  
+            <div class="form-group">
+              <label for="notes">Internal Notes</label>
+              <textarea
+                id="notes"
+                formControlName="notes"
+                placeholder="Add any internal notes about this case..."
+                class="form-control"
+                rows="4"
+                maxlength="1000"></textarea>
+              <span class="character-count">{{ caseForm.get('notes')?.value?.length || 0 }}/1000</span>
+            </div>
+          </div>
+  
+          <!-- Duplicate Case Option (Edit Mode Only) -->
+          <div class="form-section" *ngIf="isEditMode">
+            <h2 class="section-title">
+              <i class="icon-copy"></i> Duplicate Case
+            </h2>
+  
+            <p class="form-hint">
+              Create a copy of this case with the same details.
+            </p>
+  
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="duplicateCaseModal = true">
+              <i class="icon-copy"></i> Duplicate This Case
+            </button>
+          </div>
+        </div>
+      </div>
+  
+      <!-- Form Actions -->
+      <div class="form-actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="cancel()">
+          Cancel
+        </button>
+  
+        <div class="action-buttons-right">
+          <button
+            type="button"
+            class="btn btn-secondary"
+            (click)="saveAsDraft()"
+            *ngIf="!isEditMode">
+            Save as Draft
+          </button>
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="!canSubmit()">
+            <span *ngIf="!isSubmitting">
+              {{ isEditMode ? 'Update Case' : 'Create Case' }}
+            </span>
+            <span *ngIf="isSubmitting">
+              <span class="spinner-small"></span> Saving...
+            </span>
+          </button>
+        </div>
+      </div>
+  
+      <!-- Form Status Messages -->
+      <div class="status-message success" *ngIf="successMessage">
+        <i class="icon-check"></i> {{ successMessage }}
+      </div>
+  
+      <div class="status-message error" *ngIf="errorMessage">
+        <i class="icon-error"></i> {{ errorMessage }}
+      </div>
+    </form>
+  </div>
+  
+  <!-- Duplicate Case Modal -->
+  <div class="modal-overlay" *ngIf="duplicateCaseModal">
+    <div class="modal">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Duplicate Case</h2>
+          <button class="btn-close" (click)="duplicateCaseModal = false" aria-label="Close modal">
+            <i class="icon-close"></i>
+          </button>
+        </div>
+        <div class="modal-body">
+          <p>This will create a new case with the same details as the current case.</p>
+          <div class="form-group">
+            <label for="duplicateTitle">New Case Title</label>
+            <input
+              type="text"
+              id="duplicateTitle"
+              [(ngModel)]="duplicateCaseTitle"
+              [ngModelOptions]="{ standalone: true }"
+              placeholder="Enter title for the duplicated case"
+              class="form-control">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary" (click)="duplicateCaseModal = false">Cancel</button>
+          <button class="btn btn-primary" (click)="confirmDuplicate()">Duplicate Case</button>
+        </div>
+      </div>
+    </div>
+  </div>

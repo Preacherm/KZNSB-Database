@@ -1,0 +1,497 @@
+<div class="disability-chart-container">
+    <!-- Header Section -->
+    <div class="chart-header">
+      <div class="header-content">
+        <h1 class="chart-title">
+          <i class="icon-chart-bar"></i> Disability Distribution Analysis
+        </h1>
+        <p class="chart-subtitle">
+          Overview of persons by disability type and case management status
+        </p>
+      </div>
+  
+      <!-- Header Actions -->
+      <div class="header-actions">
+        <button class="btn btn-outline-primary" (click)="exportChartDataForBulkCreation()">
+          <i class="icon-download"></i> Export Data
+        </button>
+        <button class="btn btn-primary" (click)="refreshChartData()">
+          <i class="icon-refresh"></i> Refresh
+        </button>
+      </div>
+    </div>
+  
+    <!-- Filters Section -->
+    <div class="chart-filters">
+      <div class="filter-group">
+        <label for="disabilityTypeFilter">Filter by Disability Type:</label>
+        <select id="disabilityTypeFilter" class="form-control" [(ngModel)]="selectedDisabilityType" (change)="applyFilters()">
+          <option value="">All Types</option>
+          <option value="Blind">Blind</option>
+          <option value="PartiallySighted">Partially Sighted</option>
+          <option value="PartiallyBlind">Partially Blind</option>
+          <option value="Deaf">Deaf</option>
+          <option value="PhysicallyDisabled">Physically Disabled</option>
+          <option value="Autism">Autism</option>
+          <option value="BlindAndDeaf">Blind and Deaf</option>
+          <option value="IntellectualImpairment">Intellectual Impairment</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+  
+      <div class="filter-group">
+        <label for="priorityFilter">Filter by Priority:</label>
+        <select id="priorityFilter" class="form-control" [(ngModel)]="selectedPriority" (change)="applyFilters()">
+          <option value="">All Priorities</option>
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+          <option value="Urgent">Urgent</option>
+        </select>
+      </div>
+  
+      <button class="btn btn-secondary btn-sm" (click)="clearFilters()">
+        <i class="icon-x"></i> Clear Filters
+      </button>
+    </div>
+  
+    <!-- Stats Section -->
+    <div class="chart-stats">
+      <div class="stat-card">
+        <div class="stat-icon total">
+          <i class="icon-users"></i>
+        </div>
+        <div class="stat-content">
+          <h3>Total Persons</h3>
+          <p class="stat-value">{{ chartData.length }}</p>
+        </div>
+      </div>
+  
+      <div class="stat-card">
+        <div class="stat-icon high-priority">
+          <i class="icon-alert-circle"></i>
+        </div>
+        <div class="stat-content">
+          <h3>High Priority</h3>
+          <p class="stat-value">{{ getHighPriorityCases() }}</p>
+        </div>
+      </div>
+  
+      <div class="stat-card">
+        <div class="stat-icon urgent">
+          <i class="icon-alert-triangle"></i>
+        </div>
+        <div class="stat-content">
+          <h3>Urgent Cases</h3>
+          <p class="stat-value">{{ getUrgentCases() }}</p>
+        </div>
+      </div>
+  
+      <div class="stat-card">
+        <div class="stat-icon cases">
+          <i class="icon-briefcase"></i>
+        </div>
+        <div class="stat-content">
+          <h3>Total Cases</h3>
+          <p class="stat-value">{{ getTotalCases() }}</p>
+        </div>
+      </div>
+    </div>
+  
+    <!-- Loading State -->
+    <div class="loading-state" *ngIf="isLoading">
+      <div class="spinner-container">
+        <div class="spinner"></div>
+        <p>Loading chart data...</p>
+      </div>
+    </div>
+  
+    <!-- Error State -->
+    <div class="error-state" *ngIf="errorMessage && !isLoading">
+      <div class="alert alert-danger">
+        <i class="icon-alert-circle"></i>
+        <div>
+          <h4>Error Loading Chart</h4>
+          <p>{{ errorMessage }}</p>
+        </div>
+        <button class="btn-close" (click)="errorMessage = null">
+          <i class="icon-x"></i>
+        </button>
+      </div>
+    </div>
+  
+    <!-- Main Chart Area -->
+    <div class="chart-area" *ngIf="!isLoading">
+      <!-- Tab Navigation -->
+      <div class="chart-tabs">
+        <button 
+          class="tab-button" 
+          [class.active]="activeChartTab === 'bar'"
+          (click)="activeChartTab = 'bar'">
+          <i class="icon-chart-bar"></i> Bar Chart
+        </button>
+        <button 
+          class="tab-button"
+          [class.active]="activeChartTab === 'pie'"
+          (click)="activeChartTab = 'pie'">
+          <i class="icon-pie-chart"></i> Pie Chart
+        </button>
+        <button 
+          class="tab-button"
+          [class.active]="activeChartTab === 'table'"
+          (click)="activeChartTab = 'table'">
+          <i class="icon-table"></i> Table View
+        </button>
+      </div>
+  
+      <!-- Bar Chart View -->
+      <div class="chart-content" *ngIf="activeChartTab === 'bar'">
+        <div class="chart-wrapper">
+          <canvas 
+            #barChart 
+            width="400" 
+            height="100"
+            (click)="onChartClick($event)">
+          </canvas>
+        </div>
+        <p class="chart-hint">Click on a bar to create a case for that disability type</p>
+      </div>
+  
+      <!-- Pie Chart View -->
+      <div class="chart-content" *ngIf="activeChartTab === 'pie'">
+        <div class="chart-wrapper">
+          <canvas 
+            #pieChart 
+            width="400" 
+            height="100"
+            (click)="onChartClick($event)">
+          </canvas>
+        </div>
+        <p class="chart-hint">Click on a segment to create a case for that disability type</p>
+      </div>
+  
+      <!-- Table View -->
+      <div class="chart-content table-view" *ngIf="activeChartTab === 'table'">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th (click)="sortTable('personName')" class="sortable">
+                  Person Name
+                  <i class="icon-chevron-down" *ngIf="sortField === 'personName'"></i>
+                </th>
+                <th (click)="sortTable('disabilityType')" class="sortable">
+                  Disability Type
+                  <i class="icon-chevron-down" *ngIf="sortField === 'disabilityType'"></i>
+                </th>
+                <th (click)="sortTable('caseCount')" class="sortable">
+                  Cases
+                  <i class="icon-chevron-down" *ngIf="sortField === 'caseCount'"></i>
+                </th>
+                <th>Priority</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let item of chartData" 
+                  [class.selected]="selectedDataPoint?.id === item.id"
+                  (click)="selectDataPoint(item)">
+                <td>{{ item.personName }}</td>
+                <td>
+                  <span class="badge" [ngClass]="'badge-' + item.disabilityType?.toLowerCase()">
+                    {{ getDisabilityTypeLabel(item.disabilityType) }}
+                  </span>
+                </td>
+                <td>
+                  <span class="case-count-badge">{{ item.caseCount }}</span>
+                </td>
+                <td>
+                  <span class="priority-badge" [ngClass]="getPriorityColor(item.priority)">
+                    {{ getPriorityLabel(item.priority) }}
+                  </span>
+                </td>
+                <td>
+                  <button class="btn-icon" (click)="onChartBarClickWithConfirmation(chartData.indexOf(item))" title="Create case">
+                    <i class="icon-plus"></i>
+                  </button>
+                  <button class="btn-icon" (click)="viewPersonDetail(item.personId)" title="View person">
+                    <i class="icon-eye"></i>
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="chartData.length === 0">
+                <td colspan="5" class="text-center text-muted">
+                  <p>No data available. Adjust your filters and try again.</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  
+    <!-- Data Points List (Below Chart) -->
+    <div class="data-points-section" *ngIf="!isLoading && chartData.length > 0">
+      <h2 class="section-title">
+        <i class="icon-list"></i> Data Points
+      </h2>
+  
+      <div class="data-points-grid">
+        <div 
+          class="data-point-card"
+          *ngFor="let dataPoint of chartData"
+          [class.selected]="selectedDataPoint?.id === dataPoint.id"
+          (click)="selectDataPoint(dataPoint)">
+          
+          <!-- Card Header -->
+          <div class="card-header">
+            <h3 class="person-name">{{ dataPoint.personName }}</h3>
+            <span class="disability-badge" [ngClass]="'badge-' + dataPoint.disabilityType?.toLowerCase()">
+              {{ getDisabilityTypeLabel(dataPoint.disabilityType) }}
+            </span>
+          </div>
+  
+          <!-- Card Body -->
+          <div class="card-body">
+            <div class="info-row">
+              <span class="label">Cases:</span>
+              <span class="value">{{ dataPoint.caseCount }}</span>
+            </div>
+            <div class="info-row">
+              <span class="label">Priority:</span>
+              <span class="priority-badge" [ngClass]="getPriorityColor(dataPoint.priority)">
+                {{ getPriorityLabel(dataPoint.priority) }}
+              </span>
+            </div>
+          </div>
+  
+          <!-- Card Footer -->
+          <div class="card-footer">
+            <button 
+              class="btn btn-sm btn-primary" 
+              (click)="onChartBarClickWithConfirmation(chartData.indexOf(dataPoint))">
+              <i class="icon-plus"></i> Create Case
+            </button>
+            <button 
+              class="btn btn-sm btn-outline-primary"
+              (click)="viewPersonDetail(dataPoint.personId)">
+              <i class="icon-eye"></i> View Details
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+    <!-- Bulk Actions -->
+    <div class="bulk-actions" *ngIf="chartData.length > 0 && !isLoading">
+      <div class="selection-info">
+        <label>
+          <input 
+            type="checkbox" 
+            [checked]="selectedIndices.length === chartData.length"
+            (change)="toggleSelectAll($event)">
+          Select All
+        </label>
+        <span class="selection-count" *ngIf="selectedIndices.length > 0">
+          {{ selectedIndices.length }} selected
+        </span>
+      </div>
+  
+      <div class="bulk-action-buttons" *ngIf="selectedIndices.length > 0">
+        <button 
+          class="btn btn-primary"
+          (click)="bulkCreateCases()"
+          [disabled]="isCreatingCase">
+          <i class="icon-plus"></i>
+          Create {{ selectedIndices.length }} Cases
+        </button>
+        <button 
+          class="btn btn-secondary"
+          (click)="selectedIndices = []">
+          Clear Selection
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- ========================================================================= -->
+  <!-- MODALS -->
+  <!-- ========================================================================= -->
+  
+  <!-- Create Case Modal -->
+  <div class="modal-overlay" *ngIf="showCreateCaseModal" @fadeInOut (click)="closeModal()">
+    <div class="modal" @slideIn (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="header-content">
+          <h2>Create New Case</h2>
+          <p class="subtitle" *ngIf="selectedDataPoint">
+            From {{ selectedDataPoint.personName }} - {{ getDisabilityTypeLabel(selectedDataPoint.disabilityType) }}
+          </p>
+        </div>
+        <button class="btn-close" (click)="closeModal()" aria-label="Close modal">
+          <i class="icon-x"></i>
+        </button>
+      </div>
+  
+      <div class="modal-body">
+        <!-- Pre-filled Information -->
+        <div class="form-section">
+          <h3 class="section-title">Person Information</h3>
+          <div class="info-display">
+            <div class="info-item">
+              <span class="label">Name:</span>
+              <span class="value">{{ selectedDataPoint?.personName }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Disability Type:</span>
+              <span class="value">{{ getDisabilityTypeLabel(selectedDataPoint?.disabilityType) }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Current Cases:</span>
+              <span class="value">{{ selectedDataPoint?.caseCount }}</span>
+            </div>
+            <div class="info-item">
+              <span class="label">Suggested Priority:</span>
+              <span class="priority-badge" [ngClass]="getPriorityColor(selectedDataPoint?.priority)">
+                {{ getPriorityLabel(selectedDataPoint?.priority) }}
+              </span>
+            </div>
+          </div>
+        </div>
+  
+        <!-- Case Title Input -->
+        <div class="form-section">
+          <label for="caseTitle" class="form-label">Case Title <span class="required">*</span></label>
+          <input 
+            id="caseTitle"
+            type="text" 
+            [(ngModel)]="newCaseTitle"
+            placeholder="e.g., Comprehensive Support Plan for John Doe"
+            class="form-control"
+            maxlength="200">
+          <small class="form-text">{{ newCaseTitle.length }}/200 characters</small>
+          <div class="error-message" *ngIf="!newCaseTitle.trim()">
+            <i class="icon-alert-circle"></i> Please enter a case title
+          </div>
+        </div>
+  
+        <!-- Additional Information -->
+        <div class="form-section">
+          <label class="form-label">Additional Notes (Optional)</label>
+          <textarea 
+            [(ngModel)]="caseNotes"
+            placeholder="Add any additional notes about this case..."
+            class="form-control"
+            rows="4"
+            maxlength="500"></textarea>
+          <small class="form-text">{{ caseNotes.length }}/500 characters</small>
+        </div>
+  
+        <!-- Data Source Badge -->
+        <div class="chart-source-info">
+          <i class="icon-info-circle"></i>
+          <p>This case will be created from <strong>Disability Distribution Chart</strong> analysis</p>
+        </div>
+      </div>
+  
+      <div class="modal-footer">
+        <button 
+          class="btn btn-secondary"
+          (click)="closeModal()"
+          [disabled]="isCreatingCase">
+          Cancel
+        </button>
+        <button 
+          class="btn btn-primary"
+          (click)="confirmCreateCase()"
+          [disabled]="!newCaseTitle.trim() || isCreatingCase">
+          <span *ngIf="!isCreatingCase">
+            <i class="icon-plus"></i> Create Case
+          </span>
+          <span *ngIf="isCreatingCase">
+            <span class="spinner-small"></span> Creating...
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Bulk Create Confirmation Modal -->
+  <div class="modal-overlay" *ngIf="showBulkCreateModal" @fadeInOut (click)="closeBulkModal()">
+    <div class="modal" @slideIn (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h2>Create Multiple Cases</h2>
+        <button class="btn-close" (click)="closeBulkModal()" aria-label="Close modal">
+          <i class="icon-x"></i>
+        </button>
+      </div>
+  
+      <div class="modal-body">
+        <div class="alert alert-info">
+          <i class="icon-info-circle"></i>
+          <p>You are about to create <strong>{{ selectedIndices.length }}</strong> cases from the selected data points.</p>
+        </div>
+  
+        <div class="form-section">
+          <h3>Cases to be created:</h3>
+          <ul class="case-preview-list">
+            <li *ngFor="let index of selectedIndices">
+              <strong>{{ chartData[index].personName }}</strong>
+              <span class="disability-badge" [ngClass]="'badge-' + chartData[index].disabilityType?.toLowerCase()">
+                {{ getDisabilityTypeLabel(chartData[index].disabilityType) }}
+              </span>
+            </li>
+          </ul>
+        </div>
+  
+        <div class="form-section">
+          <label for="bulkCaseSuffix" class="form-label">Case Title Suffix (Optional)</label>
+          <input 
+            id="bulkCaseSuffix"
+            type="text"
+            [(ngModel)]="bulkCaseSuffix"
+            placeholder="e.g., 'Support Plan' - will be appended to person names"
+            class="form-control">
+          <small class="form-text">Example: "John Doe - Support Plan"</small>
+        </div>
+      </div>
+  
+      <div class="modal-footer">
+        <button 
+          class="btn btn-secondary"
+          (click)="closeBulkModal()"
+          [disabled]="isCreatingCase">
+          Cancel
+        </button>
+        <button 
+          class="btn btn-primary btn-danger"
+          (click)="confirmBulkCreateCases()"
+          [disabled]="isCreatingCase">
+          <span *ngIf="!isCreatingCase">
+            <i class="icon-plus"></i> Create {{ selectedIndices.length }} Cases
+          </span>
+          <span *ngIf="isCreatingCase">
+            <span class="spinner-small"></span> Creating...
+          </span>
+        </button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Success Message -->
+  <div class="alert alert-success alert-fixed" *ngIf="successMessage" @fadeInOut>
+    <i class="icon-check-circle"></i>
+    <p>{{ successMessage }}</p>
+    <button class="btn-close-small" (click)="successMessage = null">
+      <i class="icon-x"></i>
+    </button>
+  </div>
+  
+  <!-- Error Message -->
+  <div class="alert alert-danger alert-fixed" *ngIf="modalErrorMessage" @fadeInOut>
+    <i class="icon-alert-circle"></i>
+    <p>{{ modalErrorMessage }}</p>
+    <button class="btn-close-small" (click)="modalErrorMessage = null">
+      <i class="icon-x"></i>
+    </button>
+  </div>

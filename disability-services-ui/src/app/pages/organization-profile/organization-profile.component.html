@@ -1,0 +1,356 @@
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a routerLink="/organizations" class="text-primary hover:underline">Organizations</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Profile</span>
+        </li>
+    </ul>
+
+    <!-- Loading State -->
+    <div *ngIf="loading && !organization" class="flex items-center justify-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+    </div>
+
+    <!-- Error State -->
+    <div *ngIf="error && !loading" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+        <div class="flex">
+            <div class="ml-3">
+                <h3 class="text-sm font-medium">Error</h3>
+                <p class="mt-1 text-sm">{{ error }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div *ngIf="organization" class="pt-5">
+        <div class="mb-5 grid grid-cols-1 gap-5 lg:grid-cols-3 xl:grid-cols-4">
+            <!-- Organization Profile Card -->
+            <div class="panel">
+                <div class="mb-5 flex items-center justify-between">
+                    <h5 class="text-lg font-semibold dark:text-white-light">Organization Profile</h5>
+                    <button 
+                        *ngIf="canEdit()" 
+                        (click)="toggleEditMode()"
+                        class="btn btn-primary rounded-full p-2 ltr:ml-auto rtl:mr-auto"
+                        [disabled]="loading">
+                        <span *ngIf="!isEditMode">✏️</span>
+                        <span *ngIf="isEditMode">❌</span>
+                    </button>
+                </div>
+                
+                <div class="mb-5">
+                    <div class="flex flex-col items-center justify-center">
+                        <!-- Organization Logo -->
+                        <div class="mb-5 h-24 w-24 rounded-full bg-gradient-to-r from-primary to-secondary flex items-center justify-center text-white text-2xl font-bold">
+                            {{ getOrganizationInitial() }}
+                        </div>
+                        <p class="text-xl font-semibold text-primary">{{ getOrganizationName() }}</p>
+                        <span class="mt-2 inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                              [class]="isOrganizationActive() ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'">
+                            {{ isOrganizationActive() ? 'Active' : 'Inactive' }}
+                        </span>
+                    </div>
+                    
+                    <ul class="m-auto mt-5 flex max-w-[200px] flex-col space-y-4 font-semibold text-white-dark">
+                        <li class="flex items-center gap-2">
+                            <span class="shrink-0">🏢</span>
+                            {{ getOrganizationTypeLabel(organization.type) }}
+                        </li>
+                        <li *ngIf="getOrganizationProvince()" class="flex items-center gap-2">
+                            <span class="shrink-0">📍</span>
+                            {{ getOrganizationProvince() }}
+                        </li>
+                        <li *ngIf="getOrganizationDistrict()" class="flex items-center gap-2">
+                            <span class="shrink-0">🌍</span>
+                            {{ getOrganizationDistrict() }}
+                        </li>
+                        <li *ngIf="getOrganizationMunicipality()" class="flex items-center gap-2">
+                            <span class="shrink-0">🏛️</span>
+                            {{ getOrganizationMunicipality() }}
+                        </li>
+                        <li *ngIf="getOrganizationRegistrationNumber()" class="flex items-center gap-2">
+                            <span class="shrink-0">📄</span>
+                            {{ getOrganizationRegistrationNumber() }}
+                        </li>
+                        <li class="flex items-center gap-2">
+                            <span class="shrink-0">📅</span>
+                            Created: {{ getOrganizationCreatedDate() }}
+                        </li>
+                    </ul>
+
+                    <!-- Action Buttons -->
+                    <div class="mt-7 flex items-center justify-center gap-2">
+                        <button 
+                            *ngIf="canEdit()" 
+                            (click)="toggleEditMode()"
+                            class="btn btn-primary"
+                            [disabled]="loading">
+                            {{ isEditMode ? 'Cancel' : 'Edit Profile' }}
+                        </button>
+                        <button 
+                            *ngIf="canDeactivate() && isOrganizationActive()" 
+                            (click)="deactivateOrganization()"
+                            class="btn btn-danger"
+                            [disabled]="loading">
+                            Deactivate
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Organization Details/Edit Form -->
+            <div class="panel lg:col-span-2 xl:col-span-3">
+                <div class="mb-5">
+                    <h5 class="text-lg font-semibold dark:text-white-light">
+                        {{ isEditMode ? 'Edit Organization' : 'Organization Details' }}
+                    </h5>
+                </div>
+
+                <!-- View Mode -->
+                <div *ngIf="!isEditMode" class="space-y-6">
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Organization Name</label>
+                            <p class="text-lg font-semibold">{{ getOrganizationName() }}</p>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Type</label>
+                            <p class="text-lg">{{ getOrganizationTypeLabel(organization.type) }}</p>
+                        </div>
+                        <div *ngIf="getOrganizationProvince()">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Province</label>
+                            <p class="text-lg">{{ getOrganizationProvince() }}</p>
+                        </div>
+                        <div *ngIf="getOrganizationDistrict()">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">District</label>
+                            <p class="text-lg">{{ getOrganizationDistrict() }}</p>
+                        </div>
+                        <div *ngIf="getOrganizationMunicipality()">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Municipality</label>
+                            <p class="text-lg">{{ getOrganizationMunicipality() }}</p>
+                        </div>
+                        <div *ngIf="getOrganizationRegistrationNumber()">
+                            <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Registration Number</label>
+                            <p class="text-lg">{{ getOrganizationRegistrationNumber() }}</p>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t pt-6">
+                        <h6 class="text-lg font-semibold mb-4">Last Updated</h6>
+                        <p class="text-gray-600 dark:text-gray-400">{{ getOrganizationUpdatedDate() }}</p>
+                    </div>
+                </div>
+
+                <!-- Edit Mode -->
+                <form *ngIf="isEditMode" [formGroup]="organizationForm" (ngSubmit)="onSubmit()" class="space-y-6">
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div>
+                            <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Organization Name *
+                            </label>
+                            <input 
+                                id="name" 
+                                type="text" 
+                                formControlName="name"
+                                class="form-input w-full"
+                                [class.border-red-500]="f['name'].invalid && f['name'].touched"
+                                placeholder="Enter organization name"
+                            />
+                            <div *ngIf="f['name'].invalid && f['name'].touched" class="mt-1 text-sm text-red-500">
+                                <div *ngIf="f['name'].errors?.['required']">Organization name is required</div>
+                                <div *ngIf="f['name'].errors?.['maxlength']">Organization name cannot exceed 100 characters</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="type" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Organization Type *
+                            </label>
+                            <select 
+                                id="type" 
+                                formControlName="type"
+                                class="form-select w-full"
+                                [class.border-red-500]="f['type'].invalid && f['type'].touched">
+                                <option value="">Select organization type</option>
+                                <option *ngFor="let type of organizationTypes" [value]="type.value">
+                                    {{ type.label }}
+                                </option>
+                            </select>
+                            <div *ngIf="f['type'].invalid && f['type'].touched" class="mt-1 text-sm text-red-500">
+                                <div *ngIf="f['type'].errors?.['required']">Organization type is required</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="province" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Province
+                            </label>
+                            <select 
+                                id="province" 
+                                formControlName="province"
+                                class="form-select w-full">
+                                <option value="">Select province</option>
+                                <option *ngFor="let province of provinces" [value]="province.value">
+                                    {{ province.label }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="district" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                District
+                            </label>
+                            <input 
+                                id="district" 
+                                type="text" 
+                                formControlName="district"
+                                class="form-input w-full"
+                                placeholder="Enter district"
+                            />
+                        </div>
+
+                        <div>
+                            <label for="municipality" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Municipality
+                            </label>
+                            <input 
+                                id="municipality" 
+                                type="text" 
+                                formControlName="municipality"
+                                class="form-input w-full"
+                                placeholder="Enter municipality"
+                            />
+                        </div>
+
+                        <div>
+                            <label for="registrationNumber" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Registration Number
+                            </label>
+                            <input 
+                                id="registrationNumber" 
+                                type="text" 
+                                formControlName="registrationNumber"
+                                class="form-input w-full"
+                                placeholder="Enter registration number"
+                            />
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="flex cursor-pointer items-center">
+                            <input 
+                                type="checkbox" 
+                                formControlName="isActive" 
+                                class="form-checkbox"
+                            />
+                            <span class="ml-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                                Organization is active
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-end space-x-4 border-t pt-6">
+                        <button 
+                            type="button" 
+                            (click)="toggleEditMode()"
+                            class="btn btn-outline-secondary"
+                            [disabled]="loading">
+                            Cancel
+                        </button>
+                        <button 
+                            type="submit" 
+                            class="btn btn-primary"
+                            [disabled]="organizationForm.invalid || loading">
+                            <span *ngIf="loading" class="mr-2">
+                                <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                            </span>
+                            {{ loading ? 'Saving...' : 'Save Changes' }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Statistics and Additional Info -->
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <!-- Users Summary -->
+            <div class="panel">
+                <div class="mb-5 flex items-center justify-between">
+                    <h5 class="text-lg font-semibold dark:text-white-light">Users</h5>
+                    <span class="badge bg-primary">{{ getUsersCount() }}</span>
+                </div>
+                <div class="space-y-4">
+                    <div *ngIf="getUsersCount() === 0" class="text-center text-gray-500 py-4">
+                        No users assigned to this organization
+                    </div>
+                    <div *ngFor="let user of organization.users | slice:0:5" class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
+                        <div>
+                            <p class="font-medium">{{ user.firstName }} {{ user.lastName }}</p>
+                            <p class="text-sm text-gray-500">{{ user.role }}</p>
+                        </div>
+                        <span class="text-xs text-gray-400">{{ user.email }}</span>
+                    </div>
+                    <div *ngIf="getUsersCount() > 5" class="text-center">
+                        <button class="btn btn-outline-primary btn-sm">
+                            View All {{ getUsersCount() }} Users
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Services Summary -->
+            <div class="panel">
+                <div class="mb-5 flex items-center justify-between">
+                    <h5 class="text-lg font-semibold dark:text-white-light">Services</h5>
+                    <span class="badge bg-info">{{ getServicesCount() }}</span>
+                </div>
+                <div class="space-y-4">
+                    <div *ngIf="getServicesCount() === 0" class="text-center text-gray-500 py-4">
+                        No services registered for this organization
+                    </div>
+                    <div *ngFor="let service of organization.services | slice:0:5" class="flex items-center justify-between border-b border-gray-200 dark:border-gray-700 pb-2">
+                        <div>
+                            <p class="font-medium">{{ service.name }}</p>
+                            <p class="text-sm text-gray-500">{{ service.category }}</p>
+                        </div>
+                        <span class="inline-flex items-center rounded-full px-2 py-1 text-xs font-medium"
+                              [class]="service.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'">
+                            {{ service.isActive ? 'Active' : 'Inactive' }}
+                        </span>
+                    </div>
+                    <div *ngIf="getServicesCount() > 5" class="text-center">
+                        <button class="btn btn-outline-info btn-sm">
+                            View All {{ getServicesCount() }} Services
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="panel">
+                <div class="mb-5">
+                    <h5 class="text-lg font-semibold dark:text-white-light">Quick Actions</h5>
+                </div>
+                <div class="space-y-3">
+                    <a class="btn btn-outline-primary w-full" [routerLink]="['/users']" [queryParams]="{organizationId: getOrganizationId()}">
+                        👥 Manage Users
+                    </a>
+                    <a class="btn btn-outline-info w-full" [routerLink]="['/services']" [queryParams]="{organizationId: getOrganizationId()}">
+                        🛠️ Manage Services
+                    </a>
+                    <a class="btn btn-outline-success w-full" [routerLink]="['/cases']" [queryParams]="{organizationId: getOrganizationId()}">
+                        📋 View Cases
+                    </a>
+                    <a class="btn btn-outline-warning w-full" [routerLink]="['/reports']" [queryParams]="{organizationId: getOrganizationId()}">
+                        📊 Generate Reports
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

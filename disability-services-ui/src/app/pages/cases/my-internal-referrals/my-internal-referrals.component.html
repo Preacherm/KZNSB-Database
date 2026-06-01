@@ -1,0 +1,55 @@
+<div class="panel">
+  <div class="mb-5 flex items-center justify-between">
+    <div>
+      <h2 class="text-xl font-semibold">My Internal Referrals</h2>
+      <p class="text-sm text-gray-500">Work handed to you or sent by you inside the organization.</p>
+    </div>
+    <button class="btn btn-primary" type="button" (click)="loadReferrals()" [disabled]="loading">Refresh</button>
+  </div>
+
+  <div *ngIf="error" class="mb-4 rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+    {{ error }}
+  </div>
+
+  <div *ngIf="loading" class="py-8 text-center text-gray-500">Loading referrals...</div>
+
+  <div *ngIf="!loading && referrals.length === 0" class="py-8 text-center text-gray-500">
+    No internal referrals yet.
+  </div>
+
+  <div class="space-y-4" *ngIf="!loading && referrals.length > 0">
+    <div *ngFor="let referral of referrals" class="rounded border border-gray-200 p-4 dark:border-gray-700">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <a [routerLink]="['/cases', referral.caseId]" class="font-semibold text-primary hover:underline">
+            {{ referral.caseNumber }} - {{ referral.serviceArea }}
+          </a>
+          <p class="mt-1 text-sm text-gray-600 dark:text-gray-300">{{ referral.instructions }}</p>
+          <p class="mt-2 text-xs text-gray-500">
+            Client: {{ referral.personFullName }} | From: {{ referral.fromUserName }} | To: {{ referral.toUserName }}
+          </p>
+        </div>
+        <span class="rounded bg-gray-100 px-2 py-1 text-xs font-medium dark:bg-gray-800">
+          {{ referral.status }}
+        </span>
+      </div>
+
+      <div *ngIf="canWork(referral)" class="mt-4 grid gap-3 md:grid-cols-[1fr_auto_auto]">
+        <input
+          class="form-input"
+          [(ngModel)]="completionNotes[referral.id]"
+          placeholder="What did you do for this client?" />
+        <button class="btn btn-outline-primary" type="button" (click)="accept(referral)">
+          Start
+        </button>
+        <button class="btn btn-success" type="button" (click)="complete(referral)">
+          Complete
+        </button>
+      </div>
+
+      <p *ngIf="referral.completionNotes" class="mt-3 rounded bg-green-50 p-3 text-sm text-green-800">
+        {{ referral.completionNotes }}
+      </p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,101 @@
+<div>
+    <div class="flex items-center justify-between mb-5">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Service Reports</h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">Service utilization and referral metrics</p>
+        </div>
+        <a routerLink="/reports" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+    </div>
+
+    <!-- Filters -->
+    <div class="panel p-4 mb-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">From Date</label>
+                <input type="date" [(ngModel)]="fromDate" class="form-input w-full" />
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">To Date</label>
+                <input type="date" [(ngModel)]="toDate" class="form-input w-full" />
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">Search</label>
+                <input type="text" [(ngModel)]="searchTerm" placeholder="Service name, org..." class="form-input w-full" />
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">User</label>
+                <select [(ngModel)]="selectedUserId" class="form-select w-full">
+                    <option value="">All users</option>
+                    <option *ngFor="let user of users" [value]="user.id">
+                        {{user.firstName}} {{user.lastName}}
+                    </option>
+                </select>
+            </div>
+            <button (click)="loadReport()" class="btn btn-primary" [disabled]="loading">
+                <span *ngIf="!loading">Generate Report</span>
+                <span *ngIf="loading">Loading...</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-5" *ngIf="filteredServices.length > 0">
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-gray-900 dark:text-white">{{filteredServices.length}}</div>
+            <div class="text-xs text-gray-500">Services</div>
+        </div>
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-blue-600">{{totalReferrals}}</div>
+            <div class="text-xs text-gray-500">Total Referrals</div>
+        </div>
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-green-600">{{totalCompleted}}</div>
+            <div class="text-xs text-gray-500">Completed</div>
+        </div>
+        <div class="panel p-3 text-center">
+            <div class="text-2xl font-bold text-orange-600">{{avgCompletionRate}}%</div>
+            <div class="text-xs text-gray-500">Avg Completion Rate</div>
+        </div>
+    </div>
+
+    <!-- Table -->
+    <div class="panel overflow-hidden" *ngIf="!loading">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm" *ngIf="filteredServices.length > 0">
+                <thead class="bg-gray-50 dark:bg-gray-800">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Service</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Type</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Organization</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Total Ref.</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Completed</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Pending</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Rate</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Waiting</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let s of filteredServices" class="border-b dark:border-gray-800 hover:bg-gray-50 dark:hover:bg-gray-800/50">
+                        <td class="px-4 py-3 font-medium">
+                            <a [routerLink]="['/services', s.serviceId]" class="text-primary hover:underline">{{s.serviceName}}</a>
+                        </td>
+                        <td class="px-4 py-3 text-gray-500">{{s.serviceTypeName || '-'}}</td>
+                        <td class="px-4 py-3 text-gray-500">{{s.organizationName}}</td>
+                        <td class="px-4 py-3 text-right">{{s.totalReferrals}}</td>
+                        <td class="px-4 py-3 text-right text-green-600">{{s.completedReferrals}}</td>
+                        <td class="px-4 py-3 text-right text-yellow-600">{{s.pendingReferrals}}</td>
+                        <td class="px-4 py-3 text-right">
+                            <span class="font-medium" [class.text-green-600]="s.completionRate >= 70" [class.text-yellow-600]="s.completionRate >= 40 && s.completionRate < 70" [class.text-red-600]="s.completionRate < 40">
+                                {{s.completionRate | number:'1.0-0'}}%
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-right">{{s.currentWaitingList}}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <div *ngIf="filteredServices.length === 0 && !error" class="p-8 text-center text-gray-500">
+                No services found. Adjust filters and try again.
+            </div>
+        </div>
+    </div>
+</div>

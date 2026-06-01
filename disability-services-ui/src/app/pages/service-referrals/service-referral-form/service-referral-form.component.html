@@ -1,0 +1,373 @@
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a href="javascript:;" class="text-primary hover:underline">Management</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <a [routerLink]="['/service-referrals']" class="text-primary hover:underline">Service Referrals</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>{{ isEditMode ? 'Edit Referral' : 'Create Referral' }}</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <!-- Header -->
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+                {{ isEditMode ? 'Edit Service Referral' : 'Create New Service Referral' }}
+            </h1>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                {{ isEditMode ? 'Update service referral information below' : 'Fill in the details to create a new service referral' }}
+            </p>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="loading" class="flex items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="error" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <div class="flex">
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">Error</h3>
+                    <p class="mt-1 text-sm">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <form *ngIf="!loading" [formGroup]="referralForm" (ngSubmit)="onSubmit()">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <!-- Left Column - Basic Information -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Basic Information Panel -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Basic Information</h5>
+                        </div>
+
+                        <div class="space-y-4">
+                            <!-- Case -->
+                            <div>
+                                <label for="caseId" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Case <span class="text-red-500">*</span>
+                                </label>
+                                <select
+                                    id="caseId"
+                                    formControlName="caseId"
+                                    class="form-select w-full"
+                                    [class.border-red-500]="isFieldInvalid('caseId')">
+                                    <option value="">Select a case</option>
+                                    <option *ngFor="let case of cases" [value]="case.id">
+                                        {{ case.caseNumber }}
+                                    </option>
+                                </select>
+                                <p *ngIf="isFieldInvalid('caseId')" class="mt-1 text-sm text-red-500">
+                                    {{ getFieldError('caseId') }}
+                                </p>
+                            </div>
+
+                            <!-- Service -->
+                            <div>
+                                <label for="serviceId" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Service <span class="text-red-500">*</span>
+                                </label>
+                                <select
+                                    id="serviceId"
+                                    formControlName="serviceId"
+                                    class="form-select w-full"
+                                    [class.border-red-500]="isFieldInvalid('serviceId')">
+                                    <option value="">Select a service</option>
+                                    <option *ngFor="let service of services" [value]="service.id">
+                                        {{ service.name }}
+                                    </option>
+                                </select>
+                                <p *ngIf="isFieldInvalid('serviceId')" class="mt-1 text-sm text-red-500">
+                                    {{ getFieldError('serviceId') }}
+                                </p>
+                            </div>
+
+                            <!-- Receiving Organization (optional) -->
+                            <div>
+                                <label for="receivingOrganizationId" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Receiving Organization
+                                </label>
+                                <input
+                                    id="receivingOrganizationId"
+                                    type="text"
+                                    formControlName="receivingOrganizationId"
+                                    class="form-input w-full"
+                                    placeholder="Optional - enter organization ID"
+                                />
+                                <p class="mt-1 text-xs text-gray-500">Leave empty if same as referring organization</p>
+                            </div>
+
+                            <!-- Reason for Referral -->
+                            <div>
+                                <label for="reason" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Reason for Referral <span class="text-red-500">*</span>
+                                </label>
+                                <textarea
+                                    id="reason"
+                                    formControlName="reason"
+                                    rows="4"
+                                    class="form-textarea w-full"
+                                    [class.border-red-500]="isFieldInvalid('reason')"
+                                    placeholder="Describe the reason for this referral..."></textarea>
+                                <p *ngIf="isFieldInvalid('reason')" class="mt-1 text-sm text-red-500">
+                                    {{ getFieldError('reason') }}
+                                </p>
+                            </div>
+
+                            <!-- Priority and Urgency Row -->
+                            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <!-- Priority -->
+                                <div>
+                                    <label for="priority" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        Priority <span class="text-red-500">*</span>
+                                    </label>
+                                    <select
+                                        id="priority"
+                                        formControlName="priority"
+                                        class="form-select w-full"
+                                        [class.border-red-500]="isFieldInvalid('priority')">
+                                        <option *ngFor="let priority of priorities" [ngValue]="priority.value">
+                                            {{ priority.label }}
+                                        </option>
+                                    </select>
+                                    <p *ngIf="isFieldInvalid('priority')" class="mt-1 text-sm text-red-500">
+                                        {{ getFieldError('priority') }}
+                                    </p>
+                                </div>
+
+                                <!-- Urgency -->
+                                <div>
+                                    <label for="urgency" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        Urgency <span class="text-red-500">*</span>
+                                    </label>
+                                    <select
+                                        id="urgency"
+                                        formControlName="urgency"
+                                        class="form-select w-full"
+                                        [class.border-red-500]="isFieldInvalid('urgency')">
+                                        <option *ngFor="let urgency of urgencies" [ngValue]="urgency.value">
+                                            {{ urgency.label }}
+                                        </option>
+                                    </select>
+                                    <p *ngIf="isFieldInvalid('urgency')" class="mt-1 text-sm text-red-500">
+                                        {{ getFieldError('urgency') }}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Dates Panel -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Important Dates</h5>
+                        </div>
+
+                        <div class="space-y-4">
+                            <!-- Expected Start Date -->
+                            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <div>
+                                    <label for="expectedStartDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        Expected Start Date
+                                    </label>
+                                    <input
+                                        id="expectedStartDate"
+                                        type="date"
+                                        formControlName="expectedStartDate"
+                                        class="form-input w-full"
+                                    />
+                                </div>
+
+                                <!-- Actual Start Date (edit mode) -->
+                                <div *ngIf="isEditMode">
+                                    <label for="actualStartDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        Actual Start Date
+                                    </label>
+                                    <input
+                                        id="actualStartDate"
+                                        type="date"
+                                        formControlName="actualStartDate"
+                                        class="form-input w-full"
+                                    />
+                                </div>
+                            </div>
+
+                            <!-- Completed Date (edit mode only) -->
+                            <div *ngIf="isEditMode">
+                                <label for="completedDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Completed Date
+                                </label>
+                                <input
+                                    id="completedDate"
+                                    type="date"
+                                    formControlName="completedDate"
+                                    class="form-input w-full"
+                                />
+                                <p class="mt-1 text-xs text-gray-500">Set this when the referral is completed</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Notes Panel -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Additional Information</h5>
+                        </div>
+
+                        <div class="space-y-4">
+                            <!-- Notes -->
+                            <div>
+                                <label for="notes" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Notes
+                                </label>
+                                <textarea
+                                    id="notes"
+                                    formControlName="notes"
+                                    rows="4"
+                                    class="form-textarea w-full"
+                                    placeholder="Add any additional notes or comments..."></textarea>
+                            </div>
+
+                            <!-- Outcome (edit mode only) -->
+                            <div *ngIf="isEditMode">
+                                <label for="outcome" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Outcome
+                                </label>
+                                <textarea
+                                    id="outcome"
+                                    formControlName="outcome"
+                                    rows="4"
+                                    class="form-textarea w-full"
+                                    placeholder="Describe the outcome of this referral..."></textarea>
+                                <p class="mt-1 text-xs text-gray-500">Document the results when the referral is completed</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Status & Details -->
+                <div class="space-y-6">
+                    <!-- Status Panel (edit mode only) -->
+                    <div class="panel" *ngIf="isEditMode">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Status</h5>
+                        </div>
+
+                        <div>
+                            <label for="status" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Referral Status
+                            </label>
+                            <select
+                                id="status"
+                                formControlName="status"
+                                class="form-select w-full">
+                                <option *ngFor="let status of statuses" [ngValue]="status.value">
+                                    {{ status.label }}
+                                </option>
+                            </select>
+                            <p class="mt-2 text-xs text-gray-500">
+                                Update the status as the referral progresses
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Follow-up Panel -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Follow-up</h5>
+                        </div>
+
+                        <div class="space-y-4">
+                            <!-- Follow-up Required -->
+                            <label class="flex items-center cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    formControlName="followUpRequired"
+                                    class="form-checkbox"
+                                />
+                                <span class="ml-2 text-gray-700 dark:text-gray-300">Follow-up Required</span>
+                            </label>
+
+                            <!-- Follow-up Date -->
+                            <div>
+                                <label for="followUpDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Follow-up Date
+                                </label>
+                                <input
+                                    id="followUpDate"
+                                    type="date"
+                                    formControlName="followUpDate"
+                                    class="form-input w-full"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Consent Panel -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Consent</h5>
+                        </div>
+
+                        <div class="space-y-4">
+                            <!-- Consent Obtained -->
+                            <label class="flex items-center cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    formControlName="consentObtained"
+                                    class="form-checkbox"
+                                />
+                                <span class="ml-2 text-gray-700 dark:text-gray-300">Consent Obtained</span>
+                            </label>
+
+                            <!-- Consent Date -->
+                            <div>
+                                <label for="consentDate" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Consent Date
+                                </label>
+                                <input
+                                    id="consentDate"
+                                    type="date"
+                                    formControlName="consentDate"
+                                    class="form-input w-full"
+                                />
+                            </div>
+
+                            <p class="text-xs text-gray-500">
+                                Ensure consent is obtained before sharing information with the receiving organization
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="mt-8 flex items-center justify-end space-x-3 border-t border-gray-200 dark:border-gray-700 pt-6">
+                <button
+                    type="button"
+                    (click)="onCancel()"
+                    class="btn btn-outline-secondary"
+                    [disabled]="saving">
+                    Cancel
+                </button>
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    [disabled]="saving || referralForm.invalid">
+                    <span *ngIf="!saving">{{ isEditMode ? 'Update Referral' : 'Create Referral' }}</span>
+                    <span *ngIf="saving">
+                        <span class="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></span>
+                        {{ isEditMode ? 'Updating...' : 'Creating...' }}
+                    </span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,642 @@
+<div class="panel">
+  <!-- Page Header -->
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+        {{isEditMode ? 'Edit client' : 'Add new client'}}
+      </h1>
+      <p class="text-sm text-gray-600 dark:text-gray-400">
+        {{isEditMode ? 'Update client information' : 'Add a new client to the system.'}}
+      </p>
+    </div>
+    
+    <button 
+      (click)="cancel()"
+      class="btn btn-outline-secondary">
+      <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+      </svg>
+      Cancel
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="text-center py-12">
+    <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+    <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">Loading person details...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="error && !loading" class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-4 mb-6">
+    <div class="flex items-center">
+      <svg class="w-5 h-5 text-red-600 dark:text-red-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+      </svg>
+      <span class="text-red-800 dark:text-red-200">{{error}}</span>
+    </div>
+  </div>
+
+  <!-- Multi-step Progress -->
+  <div class="bg-white dark:bg-gray-800 rounded-lg shadow mb-6">
+    <div class="px-6 py-5">
+      <nav aria-label="Progress">
+        <ol class="flex items-center justify-between">
+          <li 
+            *ngFor="let step of [1, 2, 3]; let i = index"
+            class="relative flex flex-col items-center flex-1"
+            [class.justify-start]="i === 0"
+            [class.justify-center]="i === 1"
+            [class.justify-end]="i === 2">
+            
+            <!-- Step Circle -->
+            <div class="relative flex items-center" [class.flex-1]="i < 2" *ngIf="i < 2">
+              <div class="absolute h-0.5 w-full bg-gray-200 dark:bg-gray-700 top-4" style="left: 50%; width: 100%;"></div>
+            </div>
+            
+            <!-- Step Button -->
+            <button
+              (click)="goToStep(step)"
+              [disabled]="step > currentStep && !isCurrentStepValid()"
+              [class]="'relative flex h-8 w-8 items-center justify-center rounded-full border-2 flex-shrink-0 ' +
+                (currentStep === step ? 'border-primary bg-primary text-white' :
+                 currentStep > step ? 'border-primary bg-primary text-white cursor-pointer' :
+                 'border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-500 dark:text-gray-400') +
+                (step > currentStep && !isCurrentStepValid() ? ' opacity-50 cursor-not-allowed' : '')">
+              
+              <span *ngIf="currentStep > step" class="text-white">
+                <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                  <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+                </svg>
+              </span>
+              <span *ngIf="currentStep <= step" class="text-sm font-medium">{{step}}</span>
+            </button>
+            
+            <!-- Step Label - FIXED: Positioned below step circle with proper spacing -->
+            <div class="mt-2 whitespace-nowrap text-center">
+              <p class="text-xs font-medium text-gray-900 dark:text-white">
+                {{step === 1 ? 'Personal Info' : step === 2 ? 'Contact & Address' : 'Disability & Consent'}}
+              </p>
+            </div>
+          </li>
+        </ol>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Form -->
+  <form [formGroup]="personForm" (ngSubmit)="onSubmit()" *ngIf="!loading">
+    
+    <!-- Step 1: Personal Information -->
+    <div *ngIf="currentStep === 1" class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+      <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Personal Information</h3>
+      
+      <!-- Name and Title Row -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6 pb-6 border-b border-gray-200 dark:border-gray-700">
+        <!-- Title -->
+        <div>
+          <label for="title" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Title
+          </label>
+          <select id="title" formControlName="title" class="form-select">
+            <option value="">Select title</option>
+            <option *ngFor="let title of titleOptions" [value]="title.value">
+              {{title.label}}
+            </option>
+          </select>
+        </div>
+
+        <!-- First Name -->
+        <div class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label for="firstName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            First Name <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="firstName"
+            type="text"
+            formControlName="firstName"
+            [class]="'form-input ' + (isFieldInvalid('firstName') ? 'border-red-500' : isFieldValid('firstName') ? 'border-green-500' : '')"
+            placeholder="Enter first name">
+          <p *ngIf="isFieldInvalid('firstName')" class="mt-1 text-sm text-red-600">
+            {{getFieldError('firstName')}}
+          </p>
+        </div>
+
+        <!-- Last Name -->
+        <div class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+          <label for="lastName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Last Name <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="lastName"
+            type="text"
+            formControlName="lastName"
+            [class]="'form-input ' + (isFieldInvalid('lastName') ? 'border-red-500' : isFieldValid('lastName') ? 'border-green-500' : '')"
+            placeholder="Enter last name">
+          <p *ngIf="isFieldInvalid('lastName')" class="mt-1 text-sm text-red-600">
+            {{getFieldError('lastName')}}
+          </p>
+        </div>
+      </div>
+
+      <!-- ID Number, Date of Birth, Gender Row -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+        <!-- ID Number -->
+        <div>
+          <label for="idNumber" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            South African ID Number <span class="text-red-500">*</span>
+          </label>
+          <input
+            id="idNumber"
+            type="text"
+            formControlName="idNumber"
+            (input)="onIdNumberChange()"
+            [class]="'form-input ' + (isFieldInvalid('idNumber') ? 'border-red-500' : isFieldValid('idNumber') ? 'border-green-500' : '')"
+            placeholder="Enter 13-digit ID number"
+            maxlength="13">
+          <p *ngIf="isFieldInvalid('idNumber')" class="mt-1 text-sm text-red-600">
+            {{getFieldError('idNumber')}}
+          </p>
+          <p *ngIf="personForm.get('idNumber')?.pending" class="mt-1 text-sm text-blue-500">
+            Checking ID number...
+          </p>
+          <p *ngIf="!isFieldInvalid('idNumber') && !personForm.get('idNumber')?.pending" class="mt-1 text-xs text-gray-500">
+            Date of birth and gender will be automatically extracted from ID number
+          </p>
+        </div>
+
+        <!-- Date of Birth -->
+        <div>
+          <label for="dateOfBirth" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Date of Birth
+          </label>
+          <input
+            id="dateOfBirth"
+            type="date"
+            formControlName="dateOfBirth"
+            (change)="onDateOfBirthChange($event)"
+            class="form-input">
+          <p *ngIf="personForm.get('dateOfBirth')?.value" class="mt-1 text-xs text-gray-500">
+            Age: {{calculateAge(personForm.get('dateOfBirth')?.value)}} years
+          </p>
+        </div>
+
+        <!-- Gender -->
+        <div>
+          <label for="gender" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Gender
+          </label>
+          <select id="gender" formControlName="gender" class="form-select">
+            <option value="">Select gender</option>
+            <option *ngFor="let gender of genderOptions" [value]="gender.value">
+              {{gender.label}}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Demographics Row (Race, Qualification) -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+        <!-- Race -->
+        <div>
+          <label for="race" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Race/Ethnicity
+          </label>
+          <select id="race" formControlName="race" class="form-select">
+            <option value="">Select race/ethnicity</option>
+            <option *ngFor="let race of raceOptions" [value]="race.value">
+              {{race.label}}
+            </option>
+          </select>
+        </div>
+
+        <!-- Highest Qualification -->
+        <div>
+          <label for="highestQualification" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            Highest Qualification
+          </label>
+          <select id="highestQualification" formControlName="highestQualification" class="form-select">
+            <option value="">Select qualification</option>
+            <option *ngFor="let qualification of qualificationOptions" [value]="qualification.value">
+              {{qualification.label}}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Contact Information Row -->
+      <div class="pt-6 mb-6 border-t border-gray-200 dark:border-gray-700">
+        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">Contact Information</h4>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Email -->
+          <div>
+            <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Email Address
+            </label>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              [class]="'form-input ' + (isFieldInvalid('email') ? 'border-red-500' : isFieldValid('email') ? 'border-green-500' : '')"
+              placeholder="Enter email address">
+            <p *ngIf="isFieldInvalid('email')" class="mt-1 text-sm text-red-600">
+              {{getFieldError('email')}}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Worker Assignment (Admin only) -->
+      <div *ngIf="isAdmin" class="pt-6 border-t border-gray-200 dark:border-gray-700">
+        <h4 class="text-sm font-medium text-gray-900 dark:text-white mb-4">Worker Assignment</h4>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <label for="assignedWorkerId" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Assign to Worker
+            </label>
+            <select id="assignedWorkerId" formControlName="assignedWorkerId" class="form-select">
+              <option value="">Auto-assign to creating user</option>
+              <option *ngFor="let worker of workers" [value]="worker.id">
+                {{worker.firstName}} {{worker.lastName}} ({{worker.role}})
+              </option>
+            </select>
+            <p class="mt-1 text-xs text-gray-500">
+              If not selected, the client will be automatically assigned to the user who creates them.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Contact & Address Information -->
+    <div *ngIf="currentStep === 2" class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+      <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Contact & Address Information</h3>
+      
+      <!-- Contact Information -->
+      <div class="mb-6">
+        <h4 class="text-md font-medium text-gray-900 dark:text-white mb-3">Contact Information</h4>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Phone -->
+          <div>
+            <label for="phone" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Contact Number <span class="text-red-500">*</span>
+            </label>
+            <input
+              id="phone"
+              type="tel"
+              formControlName="phone"
+              [class]="'form-input ' + (isFieldInvalid('phone') ? 'border-red-500' : isFieldValid('phone') ? 'border-green-500' : '')"
+              placeholder="e.g., +27123456789 or 0123456789">
+            <p *ngIf="isFieldInvalid('phone')" class="mt-1 text-sm text-red-600">
+              {{getFieldError('phone')}}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Address Information -->
+      <div class="mb-6">
+        <h4 class="text-md font-medium text-gray-900 dark:text-white mb-3">Address Information</h4>
+        
+        <div class="grid grid-cols-1 gap-6">
+          <!-- Street Address -->
+          <div>
+            <label for="address" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Street Address
+            </label>
+            <textarea
+              id="address"
+              formControlName="address"
+              rows="3"
+              class="form-input"
+              placeholder="Enter full street address"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Province -->
+            <div>
+              <label for="province" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Province
+              </label>
+              <select id="province" formControlName="province" class="form-select">
+                <option value="">Select province</option>
+                <option *ngFor="let province of provinceOptions" [value]="province.value">
+                  {{province.label}}
+                </option>
+              </select>
+            </div>
+
+            <!-- District -->
+            <div>
+              <label for="district" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                District <span class="text-red-500">*</span>
+              </label>
+              <input
+                id="district"
+                type="text"
+                formControlName="district"
+                [class]="'form-input ' + (isFieldInvalid('district') ? 'border-red-500' : '')"
+                placeholder="Enter district">
+              <p *ngIf="isFieldInvalid('district')" class="mt-1 text-sm text-red-600">
+                {{getFieldError('district')}}
+              </p>
+            </div>
+
+            <!-- Municipality -->
+            <div>
+              <label for="municipality" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Municipality <span class="text-red-500">*</span>
+              </label>
+              <input
+                id="municipality"
+                type="text"
+                formControlName="municipality"
+                [class]="'form-input ' + (isFieldInvalid('municipality') ? 'border-red-500' : '')"
+                placeholder="Enter municipality">
+              <p *ngIf="isFieldInvalid('municipality')" class="mt-1 text-sm text-red-600">
+                {{getFieldError('municipality')}}
+              </p>
+            </div>
+
+            <!-- Ward -->
+            <div>
+              <label for="ward" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Ward
+              </label>
+              <input
+                id="ward"
+                type="text"
+                formControlName="ward"
+                class="form-input"
+                placeholder="Enter ward">
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Emergency Contact -->
+      <div formGroupName="emergencyContact">
+        <h4 class="text-md font-medium text-gray-900 dark:text-white mb-3">Emergency Contact</h4>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Contact Name -->
+          <div>
+            <label for="emergencyName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Contact Name
+            </label>
+            <input
+              id="emergencyName"
+              type="text"
+              formControlName="name"
+              class="form-input"
+              placeholder="Enter contact name">
+          </div>
+
+          <!-- Relationship -->
+          <div>
+            <label for="emergencyRelationship" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Relationship
+            </label>
+            <input
+              id="emergencyRelationship"
+              type="text"
+              formControlName="relationship"
+              class="form-input"
+              placeholder="e.g., Mother, Father, Spouse">
+          </div>
+
+          <!-- Contact Phone -->
+          <div>
+            <label for="emergencyPhone" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Contact Phone
+            </label>
+            <input
+              id="emergencyPhone"
+              type="tel"
+              formControlName="phone"
+              class="form-input"
+              placeholder="Enter contact phone number">
+          </div>
+
+          <!-- Contact Email -->
+          <div>
+            <label for="emergencyEmail" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+              Contact Email
+            </label>
+            <input
+              id="emergencyEmail"
+              type="email"
+              formControlName="email"
+              class="form-input"
+              placeholder="Enter contact email address">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 3: Disability Information & Consent -->
+    <div *ngIf="currentStep === 3" class="bg-white dark:bg-gray-800 rounded-lg shadow p-6 mb-6">
+      <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-4">Disability Information & Consent</h3>
+      
+      <!-- Disability Profiles -->
+      <div class="mb-6">
+        <div class="flex items-center justify-between mb-3">
+          <h4 class="text-md font-medium text-gray-900 dark:text-white">Disability Profiles</h4>
+          <button 
+            type="button"
+            (click)="addDisabilityProfile()"
+            class="btn btn-sm btn-outline-primary">
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            Add Profile
+          </button>
+        </div>
+
+        <div formArrayName="disabilityProfiles" class="space-y-6">
+          <div 
+            *ngFor="let profile of disabilityProfiles.controls; let i = index"
+            [formGroupName]="i"
+            class="border border-gray-200 dark:border-gray-700 rounded-lg p-4">
+            
+            <div class="flex items-center justify-between mb-4">
+              <h5 class="text-sm font-medium text-gray-900 dark:text-white">
+                Disability Profile {{i + 1}}
+              </h5>
+              <button 
+                *ngIf="disabilityProfiles.length > 1"
+                type="button"
+                (click)="removeDisabilityProfile(i)"
+                class="text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <!-- Disability Type -->
+              <div>
+                <label [for]="'disabilityType' + i" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Disability Type <span class="text-red-500">*</span>
+                </label>
+                <select
+                  [id]="'disabilityType' + i"
+                  formControlName="disabilityType"
+                  class="form-select">
+                  <option value="">Select type</option>
+                  <option *ngFor="let type of disabilityTypeOptions" [value]="type.value">
+                    {{type.label}}
+                  </option>
+                </select>
+              </div>
+
+              <!-- Diagnosis Date -->
+              <div>
+                <label [for]="'diagnosisDate' + i" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Diagnosis Date
+                </label>
+                <input
+                  [id]="'diagnosisDate' + i"
+                  type="date"
+                  formControlName="diagnosisDate"
+                  class="form-input">
+              </div>
+
+              <!-- Diagnosed By -->
+              <div>
+                <label [for]="'diagnosedBy' + i" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Diagnosed By
+                </label>
+                <input
+                  [id]="'diagnosedBy' + i"
+                  type="text"
+                  formControlName="diagnosedBy"
+                  class="form-input"
+                  placeholder="Doctor/Institution name">
+              </div>
+            </div>
+
+            <!-- Description -->
+            <div class="mt-4">
+              <label [for]="'description' + i" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Description
+              </label>
+              <textarea
+                [id]="'description' + i"
+                formControlName="description"
+                rows="3"
+                class="form-input"
+                placeholder="Detailed description of the disability"></textarea>
+            </div>
+
+            <!-- Functional Limitations -->
+            <div class="mt-4">
+              <label [for]="'functionalLimitations' + i" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Functional Limitations
+              </label>
+              <input
+                [id]="'functionalLimitations' + i"
+                type="text"
+                formControlName="functionalLimitations"
+                class="form-input"
+                placeholder="Separate multiple limitations with commas">
+              <p class="mt-1 text-xs text-gray-500">
+                e.g., Mobility, Communication, Self-care
+              </p>
+            </div>
+
+            <!-- Assistive Devices -->
+            <div class="mt-4">
+              <label [for]="'assistiveDevices' + i" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                Assistive Devices
+              </label>
+              <input
+                [id]="'assistiveDevices' + i"
+                type="text"
+                formControlName="assistiveDevices"
+                class="form-input"
+                placeholder="Separate multiple devices with commas">
+              <p class="mt-1 text-xs text-gray-500">
+                e.g., Wheelchair, Hearing aid, Walking stick
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Form Actions -->
+    <div class="bg-white dark:bg-gray-800 rounded-lg shadow p-6">
+      <div class="flex items-center justify-between">
+        <!-- Previous Button -->
+        <button 
+          type="button"
+          (click)="previousStep()"
+          [disabled]="currentStep === 1"
+          class="btn btn-outline-secondary"
+          [class.opacity-50]="currentStep === 1"
+          [class.cursor-not-allowed]="currentStep === 1">
+          <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+          </svg>
+          Previous
+        </button>
+
+        <!-- Step Info -->
+        <div class="text-sm text-gray-500 dark:text-gray-400">
+          Step {{currentStep}} of {{totalSteps}}
+        </div>
+
+        <!-- Next/Submit Button -->
+        <div class="flex items-center space-x-3">
+          <button
+            *ngIf="currentStep < totalSteps"
+            type="button"
+            (click)="nextStep()"
+            [disabled]="!isCurrentStepValid()"
+            class="btn btn-primary"
+            [class.opacity-50]="!isCurrentStepValid()"
+            [class.cursor-not-allowed]="!isCurrentStepValid()">
+            Next
+            <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+            </svg>
+          </button>
+
+          <button 
+            *ngIf="currentStep === totalSteps"
+            type="submit"
+            [disabled]="personForm.invalid || saving"
+            class="btn btn-primary"
+            [class.opacity-50]="personForm.invalid || saving">
+            <svg *ngIf="saving" class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            {{saving ? 'Saving...' : (isEditMode ? 'Update Client' : 'Add Client')}}
+          </button>
+        </div>
+      </div>
+
+      <!-- Form Validation Summary (step-aware) -->
+      <div *ngIf="getCurrentStepErrors().length > 0" class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
+        <div class="flex items-start">
+          <svg class="flex-shrink-0 w-5 h-5 text-red-600 dark:text-red-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+          </svg>
+          <div class="ml-3">
+            <h5 class="text-sm font-medium text-red-800 dark:text-red-200">
+              Please correct the following errors:
+            </h5>
+            <ul class="mt-1 text-sm text-red-700 dark:text-red-300 list-disc list-inside">
+              <li *ngFor="let err of getCurrentStepErrors()">{{ err }}</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>

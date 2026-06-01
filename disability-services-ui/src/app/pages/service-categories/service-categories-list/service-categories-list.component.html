@@ -1,0 +1,133 @@
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a href="javascript:;" class="text-primary hover:underline">Management</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <a [routerLink]="['/services']" class="text-primary hover:underline">Services</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Service Categories</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <!-- Header -->
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Service Categories</h1>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Manage service categories and subcategories
+                </p>
+            </div>
+            <div *ngIf="canCreateCategory()">
+                <button (click)="onCreateCategory()" class="btn btn-primary">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Create Category
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="loading" class="flex items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="error" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <div class="flex">
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">Error</h3>
+                    <p class="mt-1 text-sm">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Categories List -->
+        <div *ngIf="!loading && !error" class="panel">
+            <div class="table-responsive">
+                <table class="table-striped table-hover">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Description</th>
+                            <th>Parent Category</th>
+                            <th>Services Count</th>
+                            <th>Status</th>
+                            <th>Display Order</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr *ngFor="let category of categories" class="cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-800">
+                            <td>
+                                <div class="flex items-center">
+                                    <span *ngIf="category.icon" class="mr-2 text-xl">{{ category.icon }}</span>
+                                    <div>
+                                        <div class="font-semibold">{{ category.name }}</div>
+                                        <div *ngIf="category.color" class="text-xs mt-1">
+                                            <span class="inline-block w-4 h-4 rounded-full" [style.background-color]="category.color"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="text-sm text-gray-600 dark:text-gray-400">
+                                    {{ category.description || '-' }}
+                                </div>
+                            </td>
+                            <td>
+                                <span class="text-sm">{{ category.parentCategoryName || 'Root Category' }}</span>
+                            </td>
+                            <td>
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/20 dark:text-blue-400">
+                                    {{ category.servicesCount || 0 }} services
+                                </span>
+                            </td>
+                            <td>
+                                <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+                                      [class]="getStatusBadgeClass(category.isActive)">
+                                    {{ category.isActive ? 'Active' : 'Inactive' }}
+                                </span>
+                            </td>
+                            <td>{{ category.displayOrder }}</td>
+                            <td>
+                                <div class="flex items-center space-x-2">
+                                    <button
+                                        *ngIf="canEditCategory()"
+                                        (click)="onEditCategory(category, $event)"
+                                        class="btn btn-outline-secondary btn-sm"
+                                        title="Edit Category">
+                                        &#x270F;&#xFE0F;
+                                    </button>
+                                    <button
+                                        *ngIf="canDeleteCategory()"
+                                        (click)="onDeleteCategory(category, $event)"
+                                        class="btn btn-outline-danger btn-sm"
+                                        title="Delete Category">
+                                        <icon-trash class="h-4 w-4"></icon-trash>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!loading && !error && categories.length === 0" class="text-center py-12">
+            <div class="text-gray-400 text-6xl mb-4">&#x1F4C1;</div>
+            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">No categories found</h3>
+            <p class="text-gray-500 mb-4">Get started by creating your first service category.</p>
+            <button
+                *ngIf="canCreateCategory()"
+                (click)="onCreateCategory()"
+                class="btn btn-primary">
+                Create Category
+            </button>
+        </div>
+    </div>
+</div>

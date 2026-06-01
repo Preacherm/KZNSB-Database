@@ -1,0 +1,140 @@
+<div>
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+                {{showTodayOnly ? "Today's Assistance" : 'Assistance History'}}
+            </h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                {{totalCount}} visit{{totalCount !== 1 ? 's' : ''}} found
+            </p>
+        </div>
+        <button (click)="newVisit()" class="btn btn-primary flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+            </svg>
+            Assist Client
+        </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="panel p-4 mb-6">
+        <div class="flex flex-col sm:flex-row gap-3 items-end">
+            <div class="flex-1">
+                <label class="block text-xs font-medium text-gray-500 mb-1">Search</label>
+                <input type="text" [(ngModel)]="searchTerm" (keyup.enter)="applyFilters()"
+                       class="form-input w-full" placeholder="Search by client name or location..." />
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">From Date</label>
+                <input type="date" [(ngModel)]="dateFrom" (change)="applyFilters()" class="form-input" />
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">To Date</label>
+                <input type="date" [(ngModel)]="dateTo" (change)="applyFilters()" class="form-input" />
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">Status</label>
+                <select [(ngModel)]="statusFilter" (change)="applyFilters()" class="form-select">
+                    <option *ngFor="let s of statuses" [value]="s.value">{{s.label}}</option>
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <button (click)="toggleTodayFilter()"
+                        class="btn btn-sm"
+                        [ngClass]="showTodayOnly ? 'btn-primary' : 'btn-outline-primary'">
+                    Today
+                </button>
+                <button (click)="clearFilters()" class="btn btn-sm btn-outline-secondary">Clear</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="flex justify-center py-12">
+        <div class="animate-spin h-8 w-8 border-4 border-primary border-t-transparent rounded-full"></div>
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="error" class="panel p-4 mb-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800">
+        <p class="text-red-700 dark:text-red-400 text-sm">{{error}}</p>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!isLoading && !error && visits.length === 0" class="panel p-12 text-center">
+        <div class="w-16 h-16 mx-auto mb-4 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center">
+            <svg class="w-8 h-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+            </svg>
+        </div>
+        <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-1">No visits {{showTodayOnly ? 'today' : 'found'}}</h3>
+        <p class="text-gray-500 dark:text-gray-400 mb-4">
+            {{showTodayOnly ? "No visits have been recorded today yet." : "Try adjusting your filters."}}
+        </p>
+        <button (click)="newVisit()" class="btn btn-primary">Assist Client</button>
+    </div>
+
+    <!-- Assistance Table -->
+    <div *ngIf="!isLoading && visits.length > 0" class="panel overflow-hidden">
+        <div class="table-responsive">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="border-b dark:border-gray-700">
+                        <th class="text-left p-4 font-semibold text-gray-600 dark:text-gray-400">Client</th>
+                        <th class="text-left p-4 font-semibold text-gray-600 dark:text-gray-400">Service</th>
+                        <th class="text-left p-4 font-semibold text-gray-600 dark:text-gray-400">Date</th>
+                        <th class="text-left p-4 font-semibold text-gray-600 dark:text-gray-400">Location</th>
+                        <th class="text-left p-4 font-semibold text-gray-600 dark:text-gray-400">Status</th>
+                        <th class="text-left p-4 font-semibold text-gray-600 dark:text-gray-400">Next Action</th>
+                        <th class="text-right p-4 font-semibold text-gray-600 dark:text-gray-400">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let visit of visits"
+                        class="border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800/50 cursor-pointer"
+                        (click)="viewVisit(visit.id)">
+                        <td class="p-4">
+                            <div class="font-medium text-gray-900 dark:text-white">{{visit.personName}}</div>
+                        </td>
+                        <td class="p-4">
+                            <span class="text-gray-700 dark:text-gray-300">{{visit.serviceTypeName || 'General'}}</span>
+                        </td>
+                        <td class="p-4">
+                            <div class="text-gray-700 dark:text-gray-300">{{formatDate(visit.visitDate)}}</div>
+                            <div class="text-xs text-gray-500">{{formatTime(visit.visitDate)}}</div>
+                        </td>
+                        <td class="p-4">
+                            <span class="text-gray-600 dark:text-gray-400">{{visit.location || '-'}}</span>
+                        </td>
+                        <td class="p-4">
+                            <span class="px-2 py-1 rounded-full text-xs font-medium" [ngClass]="getStatusColor(visit.status)">
+                                {{visit.status}}
+                            </span>
+                        </td>
+                        <td class="p-4">
+                            <span class="text-xs text-gray-600 dark:text-gray-400">{{formatNextAction(visit.nextAction)}}</span>
+                        </td>
+                        <td class="p-4 text-right">
+                            <button class="btn btn-outline-primary btn-sm" (click)="viewVisit(visit.id); $event.stopPropagation()">
+                                View
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        <div *ngIf="totalPages > 1" class="flex items-center justify-between p-4 border-t dark:border-gray-700">
+            <span class="text-sm text-gray-500">
+                Page {{currentPage}} of {{totalPages}} ({{totalCount}} total)
+            </span>
+            <div class="flex gap-2">
+                <button (click)="goToPage(currentPage - 1)" [disabled]="currentPage === 1"
+                        class="btn btn-sm btn-outline-secondary">Previous</button>
+                <button (click)="goToPage(currentPage + 1)" [disabled]="currentPage === totalPages"
+                        class="btn btn-sm btn-outline-secondary">Next</button>
+            </div>
+        </div>
+    </div>
+</div>

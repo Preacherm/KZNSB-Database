@@ -1,0 +1,234 @@
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a href="javascript:;" class="text-primary hover:underline">Management</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <a [routerLink]="['/services']" class="text-primary hover:underline">Services</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <a [routerLink]="['/services/categories']" class="text-primary hover:underline">Service Categories</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>{{ isEditMode ? 'Edit Category' : 'Create Category' }}</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <!-- Header -->
+        <div class="mb-6">
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-white">
+                {{ isEditMode ? 'Edit Service Category' : 'Create New Service Category' }}
+            </h1>
+            <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                {{ isEditMode ? 'Update category information below' : 'Fill in the details to create a new service category' }}
+            </p>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="loading" class="flex items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="error" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <div class="flex">
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">Error</h3>
+                    <p class="mt-1 text-sm">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <form *ngIf="!loading" [formGroup]="categoryForm" (ngSubmit)="onSubmit()">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <!-- Left Column - Basic Information -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Basic Information Panel -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Basic Information</h5>
+                        </div>
+
+                        <div class="space-y-4">
+                            <!-- Category Name -->
+                            <div>
+                                <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Category Name <span class="text-red-500">*</span>
+                                </label>
+                                <input
+                                    id="name"
+                                    type="text"
+                                    formControlName="name"
+                                    class="form-input w-full"
+                                    [class.border-red-500]="isFieldInvalid('name')"
+                                    placeholder="Enter category name"
+                                />
+                                <p *ngIf="isFieldInvalid('name')" class="mt-1 text-sm text-red-500">
+                                    {{ getFieldError('name') }}
+                                </p>
+                            </div>
+
+                            <!-- Description -->
+                            <div>
+                                <label for="description" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Description
+                                </label>
+                                <textarea
+                                    id="description"
+                                    formControlName="description"
+                                    rows="4"
+                                    class="form-textarea w-full"
+                                    [class.border-red-500]="isFieldInvalid('description')"
+                                    placeholder="Describe the category..."></textarea>
+                                <p *ngIf="isFieldInvalid('description')" class="mt-1 text-sm text-red-500">
+                                    {{ getFieldError('description') }}
+                                </p>
+                            </div>
+
+                            <!-- Service Type -->
+                            <div>
+                                <label for="serviceTypeId" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Service Type
+                                </label>
+                                <select
+                                    id="serviceTypeId"
+                                    formControlName="serviceTypeId"
+                                    class="form-select w-full">
+                                    <option value="">None</option>
+                                    <option *ngFor="let serviceType of serviceTypes" [value]="serviceType.id">
+                                        {{ serviceType.name }}
+                                    </option>
+                                </select>
+                                <p class="mt-1 text-xs text-gray-500">Assign this category to a service type</p>
+                            </div>
+
+                            <!-- Parent Category -->
+                            <div>
+                                <label for="parentCategoryId" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Parent Category
+                                </label>
+                                <select
+                                    id="parentCategoryId"
+                                    formControlName="parentCategoryId"
+                                    class="form-select w-full">
+                                    <option value="">None (Root Category)</option>
+                                    <option *ngFor="let category of categories" [value]="category.id">
+                                        {{ category.name }}
+                                    </option>
+                                </select>
+                                <p class="mt-1 text-xs text-gray-500">Select a parent category to create a subcategory</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Display Settings Panel -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Display Settings</h5>
+                        </div>
+
+                        <div class="space-y-4">
+                            <!-- Icon and Color Row -->
+                            <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                <!-- Icon -->
+                                <div>
+                                    <label for="icon" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        Icon (Emoji)
+                                    </label>
+                                    <input
+                                        id="icon"
+                                        type="text"
+                                        formControlName="icon"
+                                        class="form-input w-full"
+                                        placeholder="📁"
+                                        maxlength="10"
+                                    />
+                                    <p class="mt-1 text-xs text-gray-500">Enter an emoji to represent this category</p>
+                                </div>
+
+                                <!-- Color -->
+                                <div>
+                                    <label for="color" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                        Color
+                                    </label>
+                                    <input
+                                        id="color"
+                                        type="color"
+                                        formControlName="color"
+                                        class="form-input w-full h-10"
+                                    />
+                                    <p class="mt-1 text-xs text-gray-500">Choose a color for this category</p>
+                                </div>
+                            </div>
+
+                            <!-- Display Order -->
+                            <div>
+                                <label for="displayOrder" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                    Display Order
+                                </label>
+                                <input
+                                    id="displayOrder"
+                                    type="number"
+                                    formControlName="displayOrder"
+                                    class="form-input w-full"
+                                    [class.border-red-500]="isFieldInvalid('displayOrder')"
+                                    placeholder="0"
+                                    min="0"
+                                />
+                                <p *ngIf="isFieldInvalid('displayOrder')" class="mt-1 text-sm text-red-500">
+                                    {{ getFieldError('displayOrder') }}
+                                </p>
+                                <p class="mt-1 text-xs text-gray-500">Lower numbers appear first</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Status -->
+                <div class="space-y-6">
+                    <!-- Status Panel -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Status</h5>
+                        </div>
+
+                        <label class="flex items-center cursor-pointer">
+                            <input
+                                type="checkbox"
+                                formControlName="isActive"
+                                class="form-checkbox"
+                            />
+                            <span class="ml-2 text-gray-700 dark:text-gray-300">Category is Active</span>
+                        </label>
+                        <p class="mt-2 text-xs text-gray-500">
+                            Inactive categories will not appear when creating services
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="mt-8 flex items-center justify-end space-x-3 border-t border-gray-200 dark:border-gray-700 pt-6">
+                <button
+                    type="button"
+                    (click)="onCancel()"
+                    class="btn btn-outline-secondary"
+                    [disabled]="saving">
+                    Cancel
+                </button>
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                    [disabled]="saving || categoryForm.invalid">
+                    <span *ngIf="!saving">{{ isEditMode ? 'Update Category' : 'Create Category' }}</span>
+                    <span *ngIf="saving">
+                        <span class="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></span>
+                        {{ isEditMode ? 'Updating...' : 'Creating...' }}
+                    </span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

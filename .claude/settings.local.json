@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find:*)",
+      "Bash(dotnet build:*)",
+      "Bash(taskkill:*)",
+      "Bash(dotnet run:*)",
+      "Bash(tasklist:*)",
+      "Bash(netstat:*)",
+      "Bash(curl:*)",
+      "Bash(npx ng:*)",
+      "Bash(wmic process where \"CommandLine like ''%ng serve%'' or CommandLine like ''%angular%'' or CommandLine like ''%4200%''\" get ProcessId,CommandLine)",
+      "Bash(timeout:*)",
+      "Bash(dotnet ef:*)"
+    ]
+  }
+}

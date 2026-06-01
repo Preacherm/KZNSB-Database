@@ -1,0 +1,259 @@
+<div>
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a href="javascript:;" class="text-primary hover:underline">Management</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <a (click)="onBack()" class="text-primary hover:underline cursor-pointer">Services</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Service Details</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <!-- Loading State -->
+        <div *ngIf="loading" class="flex items-center justify-center py-20">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="error" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <div class="flex">
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">Error</h3>
+                    <p class="mt-1 text-sm">{{ error }}</p>
+                </div>
+            </div>
+            <button (click)="onBack()" class="btn btn-outline-secondary mt-4">
+                Back to Services
+            </button>
+        </div>
+
+        <!-- Service Details -->
+        <div *ngIf="!loading && !error && service">
+            <!-- Header -->
+            <div class="mb-6 flex items-start justify-between">
+                <div class="flex items-start space-x-4">
+                    <!-- Avatar -->
+                    <div class="h-16 w-16 rounded-full flex items-center justify-center text-white text-2xl font-bold flex-shrink-0"
+                         [class]="getServiceColorClass()">
+                        {{ service.name.charAt(0).toUpperCase() }}
+                    </div>
+
+                    <!-- Title and Info -->
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-900 dark:text-white">{{ service.name }}</h1>
+                        <div class="mt-2 flex items-center space-x-4">
+                            <span class="inline-flex items-center rounded-full px-3 py-1 text-sm font-medium"
+                                  [class]="service.isActive ? 'bg-green-100 text-green-800 dark:bg-green-900/20 dark:text-green-400' : 'bg-red-100 text-red-800 dark:bg-red-900/20 dark:text-red-400'">
+                                {{ service.isActive ? 'Active' : 'Inactive' }}
+                            </span>
+                            <span class="text-sm text-gray-600 dark:text-gray-400">
+                                {{ service.serviceTypeName || 'Unknown' }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center space-x-3">
+                    <button
+                        *ngIf="canCreateReferral() && service.isActive"
+                        (click)="onCreateReferral()"
+                        class="btn btn-primary">
+                        Create Referral
+                    </button>
+                    <button
+                        *ngIf="canEditService()"
+                        (click)="onEdit()"
+                        class="btn btn-outline-secondary">
+                        &#x270F;&#xFE0F; Edit
+                    </button>
+                    <button
+                        *ngIf="canDeleteService()"
+                        (click)="onDelete()"
+                        class="btn btn-outline-danger">
+                        &#x1F5D1;&#xFE0F; Delete
+                    </button>
+                    <button (click)="onBack()" class="btn btn-outline-secondary">
+                        Back
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Content Grid -->
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
+                <!-- Left Column - Main Details -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Description Panel -->
+                    <div class="panel">
+                        <div class="mb-5 flex items-center justify-between">
+                            <h5 class="text-lg font-semibold dark:text-white">Description</h5>
+                        </div>
+                        <div class="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+                            {{ service.description || 'No description provided.' }}
+                        </div>
+                    </div>
+
+                    <!-- Eligibility Criteria -->
+                    <div class="panel" *ngIf="service.eligibilityCriteria">
+                        <div class="mb-5 flex items-center justify-between">
+                            <h5 class="text-lg font-semibold dark:text-white">Eligibility Criteria</h5>
+                        </div>
+                        <div class="text-gray-700 dark:text-gray-300 whitespace-pre-wrap">
+                            {{ service.eligibilityCriteria }}
+                        </div>
+                    </div>
+
+                    <!-- Contact Information -->
+                    <div class="panel">
+                        <div class="mb-5 flex items-center justify-between">
+                            <h5 class="text-lg font-semibold dark:text-white">Contact Information</h5>
+                        </div>
+                        <div class="space-y-3">
+                            <div *ngIf="service.contactInfo?.email" class="flex items-start">
+                                <span class="mr-3 text-lg">&#x2709;&#xFE0F;</span>
+                                <div>
+                                    <div class="text-sm text-gray-600 dark:text-gray-400">Email</div>
+                                    <a [href]="'mailto:' + service.contactInfo?.email" class="font-medium text-primary hover:underline">
+                                        {{ service.contactInfo?.email }}
+                                    </a>
+                                </div>
+                            </div>
+                            <div *ngIf="service.contactInfo?.phone" class="flex items-start">
+                                <span class="mr-3 text-lg">&#x260E;&#xFE0F;</span>
+                                <div>
+                                    <div class="text-sm text-gray-600 dark:text-gray-400">Phone</div>
+                                    <a [href]="'tel:' + service.contactInfo?.phone" class="font-medium text-primary hover:underline">
+                                        {{ service.contactInfo?.phone }}
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Location Details -->
+                    <div class="panel">
+                        <div class="mb-5 flex items-center justify-between">
+                            <h5 class="text-lg font-semibold dark:text-white">Location</h5>
+                        </div>
+                        <div class="space-y-3">
+                            <div *ngIf="service.province" class="flex items-start">
+                                <span class="mr-3 text-lg">&#x1F4CD;</span>
+                                <div>
+                                    <div class="text-sm text-gray-600 dark:text-gray-400">Province</div>
+                                    <div class="font-medium">{{ getProvinceLabel(service.province) }}</div>
+                                </div>
+                            </div>
+                            <div *ngIf="service.district" class="flex items-start">
+                                <span class="mr-3 text-lg">&#x1F3D8;&#xFE0F;</span>
+                                <div>
+                                    <div class="text-sm text-gray-600 dark:text-gray-400">District</div>
+                                    <div class="font-medium">{{ service.district }}</div>
+                                </div>
+                            </div>
+                            <div *ngIf="service.location" class="flex items-start">
+                                <span class="mr-3 text-lg">&#x1F4CD;</span>
+                                <div>
+                                    <div class="text-sm text-gray-600 dark:text-gray-400">Address</div>
+                                    <div class="font-medium whitespace-pre-wrap">{{ service.location }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Summary Info -->
+                <div class="space-y-6">
+                    <!-- Capacity & Availability -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Capacity & Availability</h5>
+                        </div>
+                        <div class="space-y-4">
+                            <!-- Capacity -->
+                            <div class="rounded-lg bg-gray-50 dark:bg-gray-800 p-4 text-center">
+                                <div class="text-3xl font-bold text-primary">
+                                    {{ service.capacity || '∞' }}
+                                </div>
+                                <div class="text-sm text-gray-600 dark:text-gray-400 mt-1">Total Capacity</div>
+                            </div>
+
+                            <!-- Waiting List -->
+                            <div class="rounded-lg bg-gray-50 dark:bg-gray-800 p-4 text-center">
+                                <div class="text-3xl font-bold" [class]="getCapacityColorClass()">
+                                    {{ service.currentWaitingList || 0 }}
+                                </div>
+                                <div class="text-sm text-gray-600 dark:text-gray-400 mt-1">On Waiting List</div>
+                            </div>
+
+                            <!-- Status Message -->
+                            <div class="text-center">
+                                <span class="text-sm font-medium" [class]="getCapacityColorClass()">
+                                    {{ getCapacityStatus() }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Service Details -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Service Details</h5>
+                        </div>
+                        <div class="space-y-3">
+                            <!-- Category -->
+                            <div *ngIf="category">
+                                <div class="text-sm text-gray-600 dark:text-gray-400">Category</div>
+                                <div class="font-medium">{{ category.name }}</div>
+                                <div *ngIf="category.description" class="text-sm text-gray-500 mt-1">
+                                    {{ category.description }}
+                                </div>
+                            </div>
+
+                            <!-- Provider Organization -->
+                            <div *ngIf="service.providerOrganizationName">
+                                <div class="text-sm text-gray-600 dark:text-gray-400">Provider Organization</div>
+                                <div class="font-medium">{{ service.providerOrganizationName }}</div>
+                            </div>
+
+                            <!-- Cost -->
+                            <div>
+                                <div class="text-sm text-gray-600 dark:text-gray-400">Cost</div>
+                                <div class="font-medium">
+                                    <span *ngIf="service.cost === 0" class="text-green-600 dark:text-green-400">Free</span>
+                                    <span *ngIf="service.cost && service.cost > 0">R{{ service.cost }}</span>
+                                    <span *ngIf="service.cost === null || service.cost === undefined" class="text-gray-500">Not specified</span>
+                                </div>
+                            </div>
+
+                            <!-- Duration -->
+                            <div *ngIf="service.duration">
+                                <div class="text-sm text-gray-600 dark:text-gray-400">Duration</div>
+                                <div class="font-medium">{{ service.duration }}</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metadata -->
+                    <div class="panel">
+                        <div class="mb-5">
+                            <h5 class="text-lg font-semibold dark:text-white">Metadata</h5>
+                        </div>
+                        <div class="space-y-2 text-sm">
+                            <div>
+                                <span class="text-gray-600 dark:text-gray-400">Created:</span>
+                                <span class="ml-2">{{ formatDateTime(service.createdAt) }}</span>
+                            </div>
+                            <div *ngIf="service.updatedAt">
+                                <span class="text-gray-600 dark:text-gray-400">Last Updated:</span>
+                                <span class="ml-2">{{ formatDateTime(service.updatedAt) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

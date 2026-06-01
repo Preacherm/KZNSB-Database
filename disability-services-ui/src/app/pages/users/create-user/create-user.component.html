@@ -1,0 +1,400 @@
+<div>
+    <!-- Breadcrumb Navigation -->
+    <ul class="flex space-x-2 rtl:space-x-reverse">
+        <li>
+            <a routerLink="/users" class="text-primary hover:underline">Users</a>
+        </li>
+        <li class="before:content-['/'] ltr:before:mr-2 rtl:before:ml-2">
+            <span>Create New</span>
+        </li>
+    </ul>
+
+    <div class="pt-5">
+        <!-- Header -->
+        <div class="mb-6 flex items-center justify-between">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Create New User</h1>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Add a new user to the KZN SB Database
+                </p>
+            </div>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="error" class="mb-5 rounded-lg bg-red-50 p-4 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">Error Creating User</h3>
+                    <p class="mt-1 text-sm">{{ error }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Success Message -->
+        <div *ngIf="success" class="mb-5 rounded-lg bg-green-50 p-4 text-green-700 dark:bg-green-900/20 dark:text-green-400">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <svg class="h-5 w-5 text-green-400" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-medium">User Created Successfully</h3>
+                    <p class="mt-1 text-sm">{{ success }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Form -->
+        <div class="panel">
+            <div class="mb-6">
+                <h2 class="text-lg font-semibold dark:text-white-light">User Information</h2>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Please provide the basic information about the new user.
+                </p>
+            </div>
+
+            <form [formGroup]="userForm" (ngSubmit)="onSubmit()" class="space-y-6">
+                <!-- Personal Information -->
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                    <div>
+                        <label for="firstName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            First Name *
+                        </label>
+                        <input 
+                            id="firstName" 
+                            type="text" 
+                            formControlName="firstName"
+                            (input)="onFieldChange('firstName')"
+                            class="form-input w-full"
+                            [class.border-red-500]="isFieldInvalid('firstName')"
+                            placeholder="Enter first name"
+                            maxlength="50"
+                        />
+                        <div *ngIf="isFieldInvalid('firstName')" class="mt-1 text-sm text-red-500">
+                            {{ getFieldError('firstName') }}
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">{{ getCharacterCount('firstName') }}/{{ getMaxLength('firstName') }} characters</p>
+                    </div>
+
+                    <div>
+                        <label for="lastName" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Last Name *
+                        </label>
+                        <input 
+                            id="lastName" 
+                            type="text" 
+                            formControlName="lastName"
+                            (input)="onFieldChange('lastName')"
+                            class="form-input w-full"
+                            [class.border-red-500]="isFieldInvalid('lastName')"
+                            placeholder="Enter last name"
+                            maxlength="50"
+                        />
+                        <div *ngIf="isFieldInvalid('lastName')" class="mt-1 text-sm text-red-500">
+                            {{ getFieldError('lastName') }}
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">{{ getCharacterCount('lastName') }}/{{ getMaxLength('lastName') }} characters</p>
+                    </div>
+                </div>
+
+                <!-- ID Number, Date of Birth, Gender -->
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
+                    <div>
+                        <label for="idNumber" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            SA ID Number
+                        </label>
+                        <input
+                            id="idNumber"
+                            type="text"
+                            formControlName="idNumber"
+                            (input)="onFieldChange('idNumber')"
+                            class="form-input w-full"
+                            [class.border-red-500]="isFieldInvalid('idNumber')"
+                            placeholder="Enter 13-digit ID number"
+                            maxlength="13"
+                        />
+                        <div *ngIf="isFieldInvalid('idNumber')" class="mt-1 text-sm text-red-500">
+                            {{ getFieldError('idNumber') }}
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">Date of birth and gender will be populated automatically</p>
+                    </div>
+
+                    <div>
+                        <label for="dateOfBirth" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Date of Birth
+                        </label>
+                        <input
+                            id="dateOfBirth"
+                            type="date"
+                            formControlName="dateOfBirth"
+                            class="form-input w-full"
+                            readonly
+                        />
+                    </div>
+
+                    <div>
+                        <label for="gender" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                            Gender
+                        </label>
+                        <input
+                            id="gender"
+                            type="text"
+                            formControlName="gender"
+                            class="form-input w-full"
+                            readonly
+                        />
+                    </div>
+                </div>
+
+                <!-- Email and Password -->
+                <div class="border-t pt-6">
+                    <h3 class="text-base font-medium text-gray-900 dark:text-white mb-4">Account Information</h3>
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Email Address *
+                            </label>
+                            <input 
+                                id="email" 
+                                type="email" 
+                                formControlName="email"
+                                (input)="onFieldChange('email')"
+                                class="form-input w-full"
+                                [class.border-red-500]="isFieldInvalid('email')"
+                                placeholder="Enter email address"
+                                maxlength="100"
+                            />
+                            <div *ngIf="isFieldInvalid('email')" class="mt-1 text-sm text-red-500">
+                                {{ getFieldError('email') }}
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500">{{ getCharacterCount('email') }}/{{ getMaxLength('email') }} characters</p>
+                        </div>
+
+                        <div>
+                            <label for="password" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Password *
+                            </label>
+                            <div class="relative">
+                                <input 
+                                    id="password" 
+                                    [type]="showPassword ? 'text' : 'password'" 
+                                    formControlName="password"
+                                    (input)="onFieldChange('password')"
+                                    class="form-input w-full pr-20"
+                                    [class.border-red-500]="isFieldInvalid('password')"
+                                    placeholder="Enter password"
+                                />
+                                <div class="absolute inset-y-0 right-0 flex items-center space-x-1 pr-3">
+                                    <button 
+                                        type="button"
+                                        (click)="togglePasswordVisibility()"
+                                        class="text-gray-400 hover:text-gray-600 focus:outline-none"
+                                        title="Toggle password visibility">
+                                        <span *ngIf="!showPassword">👁️</span>
+                                        <span *ngIf="showPassword">🙈</span>
+                                    </button>
+                                    <button 
+                                        type="button"
+                                        (click)="copyPasswordToClipboard()"
+                                        class="text-gray-400 hover:text-gray-600 focus:outline-none"
+                                        title="Copy password">
+                                        📋
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Password Strength Indicator -->
+                            <div *ngIf="f['password'].value" class="mt-2">
+                                <div class="flex items-center justify-between text-xs mb-1">
+                                    <span class="text-gray-600 dark:text-gray-400">Password Strength</span>
+                                    <span [class]="passwordStrength.color">{{ passwordStrength.feedback }}</span>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
+                                    <div 
+                                        class="h-2 rounded-full transition-all duration-300"
+                                        [class]="getPasswordStrengthBarColor()"
+                                        [style.width]="getPasswordStrengthBarWidth()">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Password Requirements -->
+                            <div *ngIf="f['password'].touched" class="mt-2">
+                                <div class="text-xs space-y-1">
+                                    <div *ngFor="let req of getPasswordRequirements()" 
+                                         class="flex items-center space-x-2"
+                                         [class]="req.met ? 'text-green-600' : 'text-gray-500'">
+                                        <span>{{ req.met ? '✓' : '○' }}</span>
+                                        <span>{{ req.message }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div *ngIf="isFieldInvalid('password')" class="mt-1 text-sm text-red-500">
+                                {{ getFieldError('password') }}
+                            </div>
+                            
+                            <div class="mt-2 flex items-center space-x-2">
+                                <button 
+                                    type="button" 
+                                    (click)="generatePassword()"
+                                    class="btn btn-outline-secondary btn-sm">
+                                    🎲 Generate Password
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Role and Organization -->
+                <div class="border-t pt-6">
+                    <h3 class="text-base font-medium text-gray-900 dark:text-white mb-4">Role & Organization</h3>
+                    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+                        <div>
+                            <label for="role" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                User Role *
+                            </label>
+                            <select 
+                                id="role" 
+                                formControlName="role"
+                                (change)="onFieldChange('role')"
+                                class="form-select w-full"
+                                [class.border-red-500]="isFieldInvalid('role')">
+                                <option value="">Select user role</option>
+                                <option *ngFor="let role of userRoles" [value]="role.value">
+                                    {{ role.label }}
+                                </option>
+                            </select>
+                            <div *ngIf="isFieldInvalid('role')" class="mt-1 text-sm text-red-500">
+                                {{ getFieldError('role') }}
+                            </div>
+                            <div *ngIf="f['role'].value" class="mt-2 p-3 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                                <p class="text-sm text-blue-700 dark:text-blue-300">
+                                    {{ getRoleDescription(f['role'].value) }}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div *ngIf="isOrganizationRequired()">
+                            <label for="organizationId" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                Organization *
+                            </label>
+                            <select 
+                                id="organizationId" 
+                                formControlName="organizationId"
+                                (change)="onFieldChange('organizationId')"
+                                class="form-select w-full"
+                                [class.border-red-500]="isFieldInvalid('organizationId')"
+                                [disabled]="loadingOrganizations">
+                                <option value="">Select organization</option>
+                                <option *ngFor="let org of filteredOrganizations" [value]="org.id">
+                                    {{ getOrganizationDisplayName(org) }}
+                                </option>
+                            </select>
+                            <div *ngIf="isFieldInvalid('organizationId')" class="mt-1 text-sm text-red-500">
+                                {{ getFieldError('organizationId') }}
+                            </div>
+                            <p class="mt-1 text-xs text-gray-500">
+                                The organization this user will belong to
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Form Actions -->
+                <div class="flex items-center justify-end space-x-4 border-t pt-6">
+                    <button 
+                        type="button" 
+                        (click)="onCancel()"
+                        class="btn btn-outline-secondary"
+                        [disabled]="loading">
+                        Cancel
+                    </button>
+                    <button 
+                        type="submit" 
+                        class="btn btn-primary"
+                        [disabled]="userForm.invalid || loading">
+                        <span *ngIf="loading" class="mr-2">
+                            <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                        </span>
+                        {{ loading ? 'Creating...' : 'Create User' }}
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Information Panel -->
+        <div class="mt-6 panel">
+            <div class="mb-4">
+                <h3 class="text-base font-medium text-gray-900 dark:text-white">User Roles</h3>
+                <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                    Select the role that best describes the user's responsibilities
+                </p>
+            </div>
+            <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <div *ngFor="let role of userRoles" 
+                     class="rounded border border-gray-200 dark:border-gray-700 p-3 transition-colors"
+                     [ngClass]="f['role'].value === role.value ? '!border-primary !bg-primary hover:!bg-primary' : 'hover:bg-gray-50 dark:hover:bg-gray-700/50'">
+                    <h4 class="font-medium text-sm"
+                        [class.text-white]="f['role'].value === role.value"
+                        [class.text-gray-900]="f['role'].value !== role.value"
+                        [class.dark:text-white]="f['role'].value !== role.value">{{ role.label }}</h4>
+                    <p class="mt-1 text-xs"
+                       [class.text-white]="f['role'].value === role.value"
+                       [class.text-gray-600]="f['role'].value !== role.value"
+                       [class.dark:text-gray-400]="f['role'].value !== role.value">
+                        {{ role.description }}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Help Information -->
+        <div class="mt-6 panel">
+            <div class="mb-4">
+                <h3 class="text-base font-medium text-gray-900 dark:text-white">Important Information</h3>
+            </div>
+            <div class="space-y-2 text-sm text-gray-600 dark:text-gray-400">
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Fields marked with <span class="text-red-500 font-medium">*</span> are required</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Email address must be unique in the system</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Strong passwords help protect user accounts</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Users will receive an email with their login credentials</span>
+                </div>
+                <div class="flex items-start">
+                    <svg class="flex-shrink-0 h-4 w-4 text-blue-500 mt-0.5 mr-2" fill="currentColor" viewBox="0 0 20 20">
+                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                    </svg>
+                    <span>Only SuperAdmin and OrganizationAdmin users can create new users</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
